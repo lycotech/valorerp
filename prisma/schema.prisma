@@ -61,6 +61,8 @@ enum MenuAccess {
   warehouse_transfer
   stock_aging
   import
+  customers
+  suppliers
 }
 
 enum OperationPrivilege {
@@ -483,4 +485,57 @@ model AppSetting {
   value     Json
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// Customer Management
+model Customer {
+  id              Int       @id @default(autoincrement())
+  customerCode    String    @unique @db.VarChar(50)
+  customerName    String    @db.VarChar(255)
+  contactPerson   String?   @db.VarChar(255)
+  email           String?   @db.VarChar(255)
+  phone           String?   @db.VarChar(50)
+  address         String?   @db.Text
+  city            String?   @db.VarChar(100)
+  state           String?   @db.VarChar(100)
+  country         String?   @db.VarChar(100)
+  postalCode      String?   @db.VarChar(20)
+  taxId           String?   @db.VarChar(100)
+  creditLimit     Decimal?  @db.Decimal(15, 2)
+  paymentTerms    String?   @db.VarChar(100)
+  notes           String?   @db.Text
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@index([customerCode])
+  @@index([customerName])
+  @@map("customers")
+}
+
+// Supplier Management
+model Supplier {
+  id              Int       @id @default(autoincrement())
+  supplierCode    String    @unique @db.VarChar(50)
+  supplierName    String    @db.VarChar(255)
+  contactPerson   String?   @db.VarChar(255)
+  email           String?   @db.VarChar(255)
+  phone           String?   @db.VarChar(50)
+  address         String?   @db.Text
+  city            String?   @db.VarChar(100)
+  state           String?   @db.VarChar(100)
+  country         String?   @db.VarChar(100)
+  postalCode      String?   @db.VarChar(20)
+  taxId           String?   @db.VarChar(100)
+  paymentTerms    String?   @db.VarChar(100)
+  bankName        String?   @db.VarChar(255)
+  bankAccount     String?   @db.VarChar(100)
+  notes           String?   @db.Text
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  @@index([supplierCode])
+  @@index([supplierName])
+  @@map("suppliers")
 }

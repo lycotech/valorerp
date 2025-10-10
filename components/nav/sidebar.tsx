@@ -14,6 +14,8 @@ import {
   Database,
   Settings,
   User,
+  UserCircle,
+  Building2,
 } from "lucide-react";
 
 type NavItem =
@@ -147,6 +149,16 @@ function filterNavItems(
   // Stock Aging
   if (checkMenuAccess(userRole, userPrivileges, "stock_aging")) {
     filteredItems.push({ label: "Stock Aging", href: "/dashboard/stock-aging", icon: BarChart3 });
+  }
+
+  // Customers
+  if (checkMenuAccess(userRole, userPrivileges, "customers")) {
+    filteredItems.push({ label: "Customers", href: "/dashboard/customers", icon: UserCircle });
+  }
+
+  // Suppliers
+  if (checkMenuAccess(userRole, userPrivileges, "suppliers")) {
+    filteredItems.push({ label: "Suppliers", href: "/dashboard/suppliers", icon: Building2 });
   }
 
   // Users (admin only by default, or specific privilege)
