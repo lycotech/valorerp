@@ -16,6 +16,9 @@ import {
   User,
   UserCircle,
   Building2,
+  ShoppingCart,
+  DollarSign,
+  Package,
 } from "lucide-react";
 
 type NavItem =
@@ -151,13 +154,71 @@ function filterNavItems(
     filteredItems.push({ label: "Stock Aging", href: "/dashboard/stock-aging", icon: BarChart3 });
   }
 
-  // Customers
-  if (checkMenuAccess(userRole, userPrivileges, "customers")) {
+  // Sales Module
+  if (checkMenuAccess(userRole, userPrivileges, "sales")) {
+    const salesChildren: { label: string; href: string }[] = [];
+    
+    if (checkMenuAccess(userRole, userPrivileges, "customers")) {
+      salesChildren.push({ label: "Customers", href: "/dashboard/sales/customers" });
+    }
+    
+    if (checkMenuAccess(userRole, userPrivileges, "sales_invoices")) {
+      salesChildren.push({ label: "Invoices", href: "/dashboard/sales/invoices" });
+    }
+    
+    if (checkMenuAccess(userRole, userPrivileges, "customer_payments")) {
+      salesChildren.push({ label: "Payments", href: "/dashboard/payments" });
+    }
+    
+    if (salesChildren.length > 0) {
+      filteredItems.push({
+        label: "Sales",
+        icon: ShoppingCart,
+        children: salesChildren,
+      });
+    }
+  }
+
+  // Customers (fallback if not in Sales module)
+  if (!checkMenuAccess(userRole, userPrivileges, "sales") && checkMenuAccess(userRole, userPrivileges, "customers")) {
     filteredItems.push({ label: "Customers", href: "/dashboard/customers", icon: UserCircle });
   }
 
-  // Suppliers
-  if (checkMenuAccess(userRole, userPrivileges, "suppliers")) {
+  // Procurement Module
+  if (checkMenuAccess(userRole, userPrivileges, "procurement")) {
+    const procurementChildren: { label: string; href: string }[] = [];
+    
+    if (checkMenuAccess(userRole, userPrivileges, "suppliers")) {
+      procurementChildren.push({ label: "Suppliers", href: "/dashboard/procurement/suppliers" });
+    }
+    
+    if (checkMenuAccess(userRole, userPrivileges, "purchase_orders")) {
+      procurementChildren.push({ label: "Purchase Orders", href: "/dashboard/procurement/orders" });
+    }
+    
+    if (checkMenuAccess(userRole, userPrivileges, "goods_receipt_notes")) {
+      procurementChildren.push({ label: "Goods Receipt", href: "/dashboard/procurement/grns" });
+    }
+    
+    if (checkMenuAccess(userRole, userPrivileges, "purchase_invoices")) {
+      procurementChildren.push({ label: "Purchase Invoices", href: "/dashboard/procurement/invoices" });
+    }
+    
+    if (checkMenuAccess(userRole, userPrivileges, "supplier_payments")) {
+      procurementChildren.push({ label: "Supplier Payments", href: "/dashboard/procurement/payments" });
+    }
+    
+    if (procurementChildren.length > 0) {
+      filteredItems.push({
+        label: "Procurement",
+        icon: Package,
+        children: procurementChildren,
+      });
+    }
+  }
+
+  // Suppliers (fallback if not in Procurement module)
+  if (!checkMenuAccess(userRole, userPrivileges, "procurement") && checkMenuAccess(userRole, userPrivileges, "suppliers")) {
     filteredItems.push({ label: "Suppliers", href: "/dashboard/suppliers", icon: Building2 });
   }
 

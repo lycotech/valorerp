@@ -63,6 +63,17 @@ enum MenuAccess {
   import
   customers
   suppliers
+  sales
+  procurement
+  quotations
+  sales_orders
+  sales_invoices
+  customer_payments
+  purchase_requisitions
+  purchase_orders
+  goods_receipt_notes
+  purchase_invoices
+  supplier_payments
 }
 
 enum OperationPrivilege {
@@ -167,6 +178,30 @@ model User {
   menuPermissions     UserMenuPermission[]
   warehouseAccess     UserWarehouseAccess[]
   operationPrivileges UserOperationPrivilege[]
+  
+  // Sales module relations
+  createdQuotations   SalesQuotation[] @relation("QuotationCreatedBy")
+  createdOrders       SalesOrder[]     @relation("OrderCreatedBy")
+  createdInvoices     SalesInvoice[]   @relation("InvoiceCreatedBy")
+  createdCustomerPayments CustomerPayment[] @relation("CustomerPaymentCreatedBy")
+  
+  // Procurement module relations
+  requestedRequisitions PurchaseRequisition[] @relation("RequisitionRequestedBy")
+  approvedRequisitions  PurchaseRequisition[] @relation("RequisitionApprovedBy")
+  createdPurchaseOrders PurchaseOrder[]       @relation("PurchaseOrderCreatedBy")
+  createdGRNs           GoodsReceiptNote[]    @relation("GRNCreatedBy")
+  createdPurchaseInvoices PurchaseInvoice[]   @relation("PurchaseInvoiceCreatedBy")
+  createdSupplierPayments SupplierPayment[]   @relation("SupplierPaymentCreatedBy")
+  
+  // Financial module relations
+  createdAccounts         Account[]             @relation("AccountCreatedBy")
+  createdFiscalYears      FiscalYear[]          @relation("FiscalYearCreatedBy")
+  createdJournalEntries   JournalEntry[]        @relation("JournalEntryCreatedBy")
+  postedJournalEntries    JournalEntry[]        @relation("JournalEntryPostedBy")
+  approvedJournalEntries  JournalEntry[]        @relation("JournalEntryApprovedBy")
+  reversedJournalEntries  JournalEntry[]        @relation("JournalEntryReversedBy")
+  createdTaxRates         TaxRate[]             @relation("TaxRateCreatedBy")
+  createdFinancialReports FinancialReportTemplate[] @relation("FinancialReportCreatedBy")
 }
 
 // User privilege system tables
@@ -238,6 +273,17 @@ model Inventory {
   alertLogs        AlertLog[]
   stockAging       StockAging[]
   batches          Batch[]
+  
+  // Sales relations
+  quotationLines   SalesQuotationLine[] @relation("QuotationLines")
+  orderLines       SalesOrderLine[]     @relation("OrderLines") 
+  invoiceLines     SalesInvoiceLine[]   @relation("InvoiceLines")
+  
+  // Procurement relations
+  requisitionLines PurchaseRequisitionLine[] @relation("RequisitionLines")
+  purchaseOrderLines PurchaseOrderLine[]     @relation("PurchaseOrderLines")
+  grnLines         GoodsReceiptLine[]        @relation("GRNLines")
+  purchaseInvoiceLines PurchaseInvoiceLine[] @relation("PurchaseInvoiceLines")
 
   @@unique([barcode, warehouseName], name: "barcode_warehouse")
 }
@@ -508,6 +554,15 @@ model Customer {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   
+  // Sales relations
+  quotations      SalesQuotation[]
+  orders          SalesOrder[]
+  invoices        SalesInvoice[]
+  payments        CustomerPayment[]
+  
+  // Financial relations
+  journalEntryLines JournalEntryLine[]
+  
   @@index([customerCode])
   @@index([customerName])
   @@map("customers")
@@ -535,7 +590,751 @@ model Supplier {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   
+  // Procurement relations
+  purchaseOrders  PurchaseOrder[]
+  goodsReceipts   GoodsReceiptNote[]
+  invoices        PurchaseInvoice[]
+  payments        SupplierPayment[]
+  
+  // Financial relations
+  journalEntryLines JournalEntryLine[]
+  
   @@index([supplierCode])
   @@index([supplierName])
   @@map("suppliers")
+}
+
+// ============================================================================
+// SALES MODULE
+// ============================================================================
+
+enum DocumentStatus {
+  draft
+  sent
+  confirmed
+  approved
+  rejected
+  cancelled
+  completed
+  partially_completed
+  pending
+  overdue
+  posted
+}
+
+enum PaymentStatus {
+  pending
+  partial
+  paid
+  overdue
+  cancelled
+}
+
+enum PaymentMethod {
+  cash
+  check
+  bank_transfer
+  credit_card
+  online_payment
+  mobile_payment
+}
+
+// Sales Quotation
+model SalesQuotation {
+  id                Int               @id @default(autoincrement())
+  quotationNumber   String            @unique @db.VarChar(50)
+  customerId        Int
+  quotationDate     DateTime          @default(now())
+  validUntil        DateTime?
+  status            DocumentStatus    @default(draft)
+  subtotal          Decimal           @default(0) @db.Decimal(15, 2)
+  taxAmount         Decimal           @default(0) @db.Decimal(15, 2)
+  discountAmount    Decimal           @default(0) @db.Decimal(15, 2)
+  totalAmount       Decimal           @default(0) @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  terms             String?           @db.Text
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  customer          Customer          @relation(fields: [customerId], references: [id])
+  creator           User              @relation("QuotationCreatedBy", fields: [createdBy], references: [id])
+  lineItems         SalesQuotationLine[]
+  salesOrders       SalesOrder[]      @relation("OrderFromQuotation")
+  
+  @@index([quotationNumber])
+  @@index([customerId])
+  @@index([quotationDate])
+  @@map("sales_quotations")
+}
+
+model SalesQuotationLine {
+  id                Int               @id @default(autoincrement())
+  quotationId       Int
+  inventoryId       Int
+  quantity          Decimal           @db.Decimal(15, 4)
+  unitPrice         Decimal           @db.Decimal(15, 2)
+  discountPercent   Decimal           @default(0) @db.Decimal(5, 2)
+  lineTotal         Decimal           @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  
+  // Relations
+  quotation         SalesQuotation    @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  inventory         Inventory         @relation("QuotationLines", fields: [inventoryId], references: [id])
+  
+  @@index([quotationId])
+  @@index([inventoryId])
+  @@map("sales_quotation_lines")
+}
+
+// Sales Order
+model SalesOrder {
+  id                Int               @id @default(autoincrement())
+  orderNumber       String            @unique @db.VarChar(50)
+  customerId        Int
+  quotationId       Int?              // Reference to quotation if converted
+  orderDate         DateTime          @default(now())
+  requiredDate      DateTime?
+  status            DocumentStatus    @default(confirmed)
+  paymentStatus     PaymentStatus     @default(pending)
+  subtotal          Decimal           @default(0) @db.Decimal(15, 2)
+  taxAmount         Decimal           @default(0) @db.Decimal(15, 2)
+  discountAmount    Decimal           @default(0) @db.Decimal(15, 2)
+  totalAmount       Decimal           @default(0) @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  terms             String?           @db.Text
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  customer          Customer          @relation(fields: [customerId], references: [id])
+  quotation         SalesQuotation?   @relation("OrderFromQuotation", fields: [quotationId], references: [id])
+  creator           User              @relation("OrderCreatedBy", fields: [createdBy], references: [id])
+  lineItems         SalesOrderLine[]
+  invoices          SalesInvoice[]    @relation("InvoiceFromOrder")
+  
+  @@index([orderNumber])
+  @@index([customerId])
+  @@index([orderDate])
+  @@index([quotationId])
+  @@map("sales_orders")
+}
+
+model SalesOrderLine {
+  id                Int               @id @default(autoincrement())
+  orderId           Int
+  inventoryId       Int
+  quantity          Decimal           @db.Decimal(15, 4)
+  unitPrice         Decimal           @db.Decimal(15, 2)
+  discountPercent   Decimal           @default(0) @db.Decimal(5, 2)
+  lineTotal         Decimal           @db.Decimal(15, 2)
+  quantityDelivered Decimal           @default(0) @db.Decimal(15, 4)
+  quantityInvoiced  Decimal           @default(0) @db.Decimal(15, 4)
+  notes             String?           @db.Text
+  
+  // Relations
+  order             SalesOrder        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  inventory         Inventory         @relation("OrderLines", fields: [inventoryId], references: [id])
+  invoiceLines      SalesInvoiceLine[]
+  
+  @@index([orderId])
+  @@index([inventoryId])
+  @@map("sales_order_lines")
+}
+
+// Sales Invoice
+model SalesInvoice {
+  id                Int               @id @default(autoincrement())
+  invoiceNumber     String            @unique @db.VarChar(50)
+  customerId        Int
+  orderId           Int?              // Reference to order if generated from order
+  invoiceDate       DateTime          @default(now())
+  dueDate           DateTime
+  status            DocumentStatus    @default(sent)
+  paymentStatus     PaymentStatus     @default(pending)
+  subtotal          Decimal           @default(0) @db.Decimal(15, 2)
+  taxAmount         Decimal           @default(0) @db.Decimal(15, 2)
+  discountAmount    Decimal           @default(0) @db.Decimal(15, 2)
+  totalAmount       Decimal           @default(0) @db.Decimal(15, 2)
+  paidAmount        Decimal           @default(0) @db.Decimal(15, 2)
+  balanceAmount     Decimal           @default(0) @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  terms             String?           @db.Text
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  customer          Customer          @relation(fields: [customerId], references: [id])
+  order             SalesOrder?       @relation("InvoiceFromOrder", fields: [orderId], references: [id])
+  creator           User              @relation("InvoiceCreatedBy", fields: [createdBy], references: [id])
+  lineItems         SalesInvoiceLine[]
+  payments          CustomerPayment[]
+  
+  @@index([invoiceNumber])
+  @@index([customerId])
+  @@index([invoiceDate])
+  @@index([orderId])
+  @@map("sales_invoices")
+}
+
+model SalesInvoiceLine {
+  id                Int               @id @default(autoincrement())
+  invoiceId         Int
+  orderLineId       Int?              // Reference to order line if from order
+  inventoryId       Int
+  quantity          Decimal           @db.Decimal(15, 4)
+  unitPrice         Decimal           @db.Decimal(15, 2)
+  discountPercent   Decimal           @default(0) @db.Decimal(5, 2)
+  lineTotal         Decimal           @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  
+  // Relations
+  invoice           SalesInvoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  orderLine         SalesOrderLine?   @relation(fields: [orderLineId], references: [id])
+  inventory         Inventory         @relation("InvoiceLines", fields: [inventoryId], references: [id])
+  
+  @@index([invoiceId])
+  @@index([orderLineId])
+  @@index([inventoryId])
+  @@map("sales_invoice_lines")
+}
+
+// Customer Payment
+model CustomerPayment {
+  id                Int               @id @default(autoincrement())
+  paymentNumber     String            @unique @db.VarChar(50)
+  customerId        Int
+  invoiceId         Int?              // Can be null for advance payments
+  paymentDate       DateTime          @default(now())
+  paymentMethod     PaymentMethod
+  amount            Decimal           @db.Decimal(15, 2)
+  reference         String?           @db.VarChar(255)
+  notes             String?           @db.Text
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  customer          Customer          @relation(fields: [customerId], references: [id])
+  invoice           SalesInvoice?     @relation(fields: [invoiceId], references: [id])
+  creator           User              @relation("CustomerPaymentCreatedBy", fields: [createdBy], references: [id])
+  
+  @@index([paymentNumber])
+  @@index([customerId])
+  @@index([invoiceId])
+  @@index([paymentDate])
+  @@map("customer_payments")
+}
+
+// ============================================================================
+// PROCUREMENT MODULE
+// ============================================================================
+
+// Purchase Requisition
+model PurchaseRequisition {
+  id                Int               @id @default(autoincrement())
+  requisitionNumber String            @unique @db.VarChar(50)
+  requestedBy       Int
+  approvedBy        Int?
+  requisitionDate   DateTime          @default(now())
+  requiredDate      DateTime?
+  status            DocumentStatus    @default(draft)
+  priority          PriorityLevel     @default(medium)
+  notes             String?           @db.Text
+  totalAmount       Decimal           @default(0) @db.Decimal(15, 2)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  requester         User              @relation("RequisitionRequestedBy", fields: [requestedBy], references: [id])
+  approver          User?             @relation("RequisitionApprovedBy", fields: [approvedBy], references: [id])
+  lineItems         PurchaseRequisitionLine[]
+  purchaseOrders    PurchaseOrder[]   @relation("OrderFromRequisition")
+  
+  @@index([requisitionNumber])
+  @@index([requestedBy])
+  @@index([requisitionDate])
+  @@map("purchase_requisitions")
+}
+
+model PurchaseRequisitionLine {
+  id                Int               @id @default(autoincrement())
+  requisitionId     Int
+  inventoryId       Int
+  quantity          Decimal           @db.Decimal(15, 4)
+  estimatedPrice    Decimal?          @db.Decimal(15, 2)
+  lineTotal         Decimal?          @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  
+  // Relations
+  requisition       PurchaseRequisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  inventory         Inventory         @relation("RequisitionLines", fields: [inventoryId], references: [id])
+  
+  @@index([requisitionId])
+  @@index([inventoryId])
+  @@map("purchase_requisition_lines")
+}
+
+// Purchase Order
+model PurchaseOrder {
+  id                Int               @id @default(autoincrement())
+  orderNumber       String            @unique @db.VarChar(50)
+  supplierId        Int
+  requisitionId     Int?              // Reference to requisition if converted
+  orderDate         DateTime          @default(now())
+  requiredDate      DateTime?
+  status            DocumentStatus    @default(sent)
+  paymentStatus     PaymentStatus     @default(pending)
+  subtotal          Decimal           @default(0) @db.Decimal(15, 2)
+  taxAmount         Decimal           @default(0) @db.Decimal(15, 2)
+  discountAmount    Decimal           @default(0) @db.Decimal(15, 2)
+  totalAmount       Decimal           @default(0) @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  terms             String?           @db.Text
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  supplier          Supplier          @relation(fields: [supplierId], references: [id])
+  requisition       PurchaseRequisition? @relation("OrderFromRequisition", fields: [requisitionId], references: [id])
+  creator           User              @relation("PurchaseOrderCreatedBy", fields: [createdBy], references: [id])
+  lineItems         PurchaseOrderLine[]
+  goodsReceipts     GoodsReceiptNote[] @relation("GRNFromPurchaseOrder")
+  invoices          PurchaseInvoice[] @relation("PurchaseInvoiceFromOrder")
+  
+  @@index([orderNumber])
+  @@index([supplierId])
+  @@index([orderDate])
+  @@index([requisitionId])
+  @@map("purchase_orders")
+}
+
+model PurchaseOrderLine {
+  id                Int               @id @default(autoincrement())
+  orderId           Int
+  inventoryId       Int
+  quantity          Decimal           @db.Decimal(15, 4)
+  unitPrice         Decimal           @db.Decimal(15, 2)
+  discountPercent   Decimal           @default(0) @db.Decimal(5, 2)
+  lineTotal         Decimal           @db.Decimal(15, 2)
+  quantityReceived  Decimal           @default(0) @db.Decimal(15, 4)
+  quantityInvoiced  Decimal           @default(0) @db.Decimal(15, 4)
+  notes             String?           @db.Text
+  
+  // Relations
+  order             PurchaseOrder     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  inventory         Inventory         @relation("PurchaseOrderLines", fields: [inventoryId], references: [id])
+  grnLines          GoodsReceiptLine[]
+  invoiceLines      PurchaseInvoiceLine[]
+  
+  @@index([orderId])
+  @@index([inventoryId])
+  @@map("purchase_order_lines")
+}
+
+// Goods Receipt Note (GRN)
+model GoodsReceiptNote {
+  id                Int               @id @default(autoincrement())
+  grnNumber         String            @unique @db.VarChar(50)
+  supplierId        Int
+  purchaseOrderId   Int?              // Reference to purchase order
+  receiptDate       DateTime          @default(now())
+  warehouseName     String            @db.VarChar(100)
+  status            DocumentStatus    @default(completed)
+  notes             String?           @db.Text
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  supplier          Supplier          @relation(fields: [supplierId], references: [id])
+  purchaseOrder     PurchaseOrder?    @relation("GRNFromPurchaseOrder", fields: [purchaseOrderId], references: [id])
+  creator           User              @relation("GRNCreatedBy", fields: [createdBy], references: [id])
+  lineItems         GoodsReceiptLine[]
+  
+  @@index([grnNumber])
+  @@index([supplierId])
+  @@index([purchaseOrderId])
+  @@index([receiptDate])
+  @@map("goods_receipt_notes")
+}
+
+model GoodsReceiptLine {
+  id                Int               @id @default(autoincrement())
+  grnId             Int
+  purchaseOrderLineId Int?            // Reference to PO line if from PO
+  inventoryId       Int
+  quantityOrdered   Decimal?          @db.Decimal(15, 4)
+  quantityReceived  Decimal           @db.Decimal(15, 4)
+  unitPrice         Decimal?          @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  
+  // Relations
+  grn               GoodsReceiptNote  @relation(fields: [grnId], references: [id], onDelete: Cascade)
+  purchaseOrderLine PurchaseOrderLine? @relation(fields: [purchaseOrderLineId], references: [id])
+  inventory         Inventory         @relation("GRNLines", fields: [inventoryId], references: [id])
+  
+  @@index([grnId])
+  @@index([purchaseOrderLineId])
+  @@index([inventoryId])
+  @@map("goods_receipt_lines")
+}
+
+// Purchase Invoice
+model PurchaseInvoice {
+  id                Int               @id @default(autoincrement())
+  invoiceNumber     String            @unique @db.VarChar(50)
+  supplierId        Int
+  purchaseOrderId   Int?              // Reference to purchase order
+  invoiceDate       DateTime
+  dueDate           DateTime
+  status            DocumentStatus    @default(pending)
+  paymentStatus     PaymentStatus     @default(pending)
+  subtotal          Decimal           @default(0) @db.Decimal(15, 2)
+  taxAmount         Decimal           @default(0) @db.Decimal(15, 2)
+  discountAmount    Decimal           @default(0) @db.Decimal(15, 2)
+  totalAmount       Decimal           @default(0) @db.Decimal(15, 2)
+  paidAmount        Decimal           @default(0) @db.Decimal(15, 2)
+  balanceAmount     Decimal           @default(0) @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  supplier          Supplier          @relation(fields: [supplierId], references: [id])
+  purchaseOrder     PurchaseOrder?    @relation("PurchaseInvoiceFromOrder", fields: [purchaseOrderId], references: [id])
+  creator           User              @relation("PurchaseInvoiceCreatedBy", fields: [createdBy], references: [id])
+  lineItems         PurchaseInvoiceLine[]
+  payments          SupplierPayment[]
+  
+  @@index([invoiceNumber])
+  @@index([supplierId])
+  @@index([purchaseOrderId])
+  @@index([invoiceDate])
+  @@map("purchase_invoices")
+}
+
+model PurchaseInvoiceLine {
+  id                Int               @id @default(autoincrement())
+  invoiceId         Int
+  purchaseOrderLineId Int?            // Reference to PO line if from PO
+  inventoryId       Int
+  quantity          Decimal           @db.Decimal(15, 4)
+  unitPrice         Decimal           @db.Decimal(15, 2)
+  discountPercent   Decimal           @default(0) @db.Decimal(5, 2)
+  lineTotal         Decimal           @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  
+  // Relations
+  invoice           PurchaseInvoice   @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  purchaseOrderLine PurchaseOrderLine? @relation(fields: [purchaseOrderLineId], references: [id])
+  inventory         Inventory         @relation("PurchaseInvoiceLines", fields: [inventoryId], references: [id])
+  
+  @@index([invoiceId])
+  @@index([purchaseOrderLineId])
+  @@index([inventoryId])
+  @@map("purchase_invoice_lines")
+}
+
+// Supplier Payment
+model SupplierPayment {
+  id                Int               @id @default(autoincrement())
+  paymentNumber     String            @unique @db.VarChar(50)
+  supplierId        Int
+  invoiceId         Int?              // Can be null for advance payments
+  paymentDate       DateTime          @default(now())
+  paymentMethod     PaymentMethod
+  amount            Decimal           @db.Decimal(15, 2)
+  reference         String?           @db.VarChar(255)
+  notes             String?           @db.Text
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  supplier          Supplier          @relation(fields: [supplierId], references: [id])
+  invoice           PurchaseInvoice?  @relation(fields: [invoiceId], references: [id])
+  creator           User              @relation("SupplierPaymentCreatedBy", fields: [createdBy], references: [id])
+  
+  @@index([paymentNumber])
+  @@index([supplierId])
+  @@index([invoiceId])
+  @@index([paymentDate])
+  @@map("supplier_payments")
+}
+
+// ============================================================================
+// FINANCIAL/ACCOUNTING MODULE
+// ============================================================================
+
+enum AccountType {
+  asset              // Assets (debit increases)
+  liability          // Liabilities (credit increases)
+  equity             // Owner's Equity (credit increases)
+  revenue            // Revenue/Income (credit increases)
+  expense            // Expenses (debit increases)
+  cost_of_goods_sold // COGS (debit increases)
+}
+
+enum AccountSubType {
+  // Asset subtypes
+  current_asset
+  fixed_asset
+  other_asset
+  
+  // Liability subtypes
+  current_liability
+  long_term_liability
+  
+  // Equity subtypes
+  owner_equity
+  retained_earnings
+  
+  // Revenue subtypes
+  operating_revenue
+  other_income
+  
+  // Expense subtypes
+  operating_expense
+  financial_expense
+  tax_expense
+  
+  // COGS subtypes
+  direct_cost
+  indirect_cost
+}
+
+enum JournalEntryStatus {
+  draft
+  posted
+  approved
+  reversed
+  cancelled
+}
+
+enum FiscalPeriodStatus {
+  open
+  closed
+  locked
+}
+
+// Chart of Accounts
+model Account {
+  id                Int               @id @default(autoincrement())
+  accountCode       String            @unique @db.VarChar(50)
+  accountName       String            @db.VarChar(255)
+  accountType       AccountType
+  accountSubType    AccountSubType?
+  parentAccountId   Int?              // For hierarchical accounts
+  level             Int               @default(1) // Depth in hierarchy
+  isActive          Boolean           @default(true)
+  description       String?           @db.Text
+  openingBalance    Decimal           @default(0) @db.Decimal(15, 2)
+  currentBalance    Decimal           @default(0) @db.Decimal(15, 2)
+  currency          String            @default("USD") @db.VarChar(3)
+  taxable           Boolean           @default(false)
+  reconcilable      Boolean           @default(false) // For bank accounts
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  parentAccount     Account?          @relation("AccountHierarchy", fields: [parentAccountId], references: [id])
+  childAccounts     Account[]         @relation("AccountHierarchy")
+  creator           User              @relation("AccountCreatedBy", fields: [createdBy], references: [id])
+  journalLines      JournalEntryLine[]
+  ledgerEntries     GeneralLedger[]
+  
+  @@index([accountCode])
+  @@index([accountType])
+  @@index([parentAccountId])
+  @@index([isActive])
+  @@map("accounts")
+}
+
+// Fiscal Year and Periods
+model FiscalYear {
+  id                Int               @id @default(autoincrement())
+  yearName          String            @db.VarChar(50) // e.g., "FY 2025"
+  startDate         DateTime
+  endDate           DateTime
+  isCurrent         Boolean           @default(false)
+  isClosed          Boolean           @default(false)
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  creator           User              @relation("FiscalYearCreatedBy", fields: [createdBy], references: [id])
+  periods           FiscalPeriod[]
+  journalEntries    JournalEntry[]
+  
+  @@index([startDate, endDate])
+  @@index([isCurrent])
+  @@map("fiscal_years")
+}
+
+model FiscalPeriod {
+  id                Int               @id @default(autoincrement())
+  fiscalYearId      Int
+  periodNumber      Int               // 1-12 for monthly periods
+  periodName        String            @db.VarChar(50) // e.g., "January 2025"
+  startDate         DateTime
+  endDate           DateTime
+  status            FiscalPeriodStatus @default(open)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  fiscalYear        FiscalYear        @relation(fields: [fiscalYearId], references: [id])
+  journalEntries    JournalEntry[]
+  
+  @@unique([fiscalYearId, periodNumber])
+  @@index([startDate, endDate])
+  @@index([status])
+  @@map("fiscal_periods")
+}
+
+// Journal Entry (Header)
+model JournalEntry {
+  id                Int               @id @default(autoincrement())
+  entryNumber       String            @unique @db.VarChar(50)
+  entryDate         DateTime          @default(now())
+  fiscalYearId      Int
+  fiscalPeriodId    Int
+  referenceNumber   String?           @db.VarChar(100) // External reference
+  description       String            @db.Text
+  status            JournalEntryStatus @default(draft)
+  totalDebit        Decimal           @default(0) @db.Decimal(15, 2)
+  totalCredit       Decimal           @default(0) @db.Decimal(15, 2)
+  isAutomatic       Boolean           @default(false) // System-generated vs manual
+  sourceModule      String?           @db.VarChar(50) // sales, procurement, inventory, etc.
+  sourceDocumentId  Int?              // ID of source document
+  sourceDocumentType String?          @db.VarChar(50) // invoice, payment, etc.
+  postedBy          Int?
+  postedAt          DateTime?
+  approvedBy        Int?
+  approvedAt        DateTime?
+  reversedBy        Int?
+  reversedAt        DateTime?
+  reversingEntryId  Int?              // Link to reversing entry
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  fiscalYear        FiscalYear        @relation(fields: [fiscalYearId], references: [id])
+  fiscalPeriod      FiscalPeriod      @relation(fields: [fiscalPeriodId], references: [id])
+  creator           User              @relation("JournalEntryCreatedBy", fields: [createdBy], references: [id])
+  poster            User?             @relation("JournalEntryPostedBy", fields: [postedBy], references: [id])
+  approver          User?             @relation("JournalEntryApprovedBy", fields: [approvedBy], references: [id])
+  reverser          User?             @relation("JournalEntryReversedBy", fields: [reversedBy], references: [id])
+  reversingEntry    JournalEntry?     @relation("ReversalRelation", fields: [reversingEntryId], references: [id])
+  reversedEntries   JournalEntry[]    @relation("ReversalRelation")
+  lines             JournalEntryLine[]
+  ledgerEntries     GeneralLedger[]
+  
+  @@index([entryNumber])
+  @@index([entryDate])
+  @@index([status])
+  @@index([fiscalYearId])
+  @@index([fiscalPeriodId])
+  @@index([sourceModule, sourceDocumentId])
+  @@map("journal_entries")
+}
+
+// Journal Entry Line (Detail)
+model JournalEntryLine {
+  id                Int               @id @default(autoincrement())
+  journalEntryId    Int
+  lineNumber        Int               // Sequence number
+  accountId         Int
+  description       String?           @db.Text
+  debitAmount       Decimal           @default(0) @db.Decimal(15, 2)
+  creditAmount      Decimal           @default(0) @db.Decimal(15, 2)
+  customerId        Int?              // For AR tracking
+  supplierId        Int?              // For AP tracking
+  
+  // Relations
+  journalEntry      JournalEntry      @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  account           Account           @relation(fields: [accountId], references: [id])
+  customer          Customer?         @relation(fields: [customerId], references: [id])
+  supplier          Supplier?         @relation(fields: [supplierId], references: [id])
+  
+  @@index([journalEntryId])
+  @@index([accountId])
+  @@index([customerId])
+  @@index([supplierId])
+  @@map("journal_entry_lines")
+}
+
+// General Ledger (Posted entries only)
+model GeneralLedger {
+  id                Int               @id @default(autoincrement())
+  accountId         Int
+  journalEntryId    Int
+  entryDate         DateTime
+  description       String            @db.Text
+  referenceNumber   String?           @db.VarChar(100)
+  debitAmount       Decimal           @default(0) @db.Decimal(15, 2)
+  creditAmount      Decimal           @default(0) @db.Decimal(15, 2)
+  runningBalance    Decimal           @db.Decimal(15, 2)
+  fiscalYearId      Int
+  fiscalPeriodId    Int
+  createdAt         DateTime          @default(now())
+  
+  // Relations
+  account           Account           @relation(fields: [accountId], references: [id])
+  journalEntry      JournalEntry      @relation(fields: [journalEntryId], references: [id])
+  
+  @@index([accountId, entryDate])
+  @@index([journalEntryId])
+  @@index([fiscalYearId, fiscalPeriodId])
+  @@index([entryDate])
+  @@map("general_ledger")
+}
+
+// Tax Configuration
+model TaxRate {
+  id                Int               @id @default(autoincrement())
+  taxName           String            @db.VarChar(100)
+  taxCode           String            @unique @db.VarChar(50)
+  rate              Decimal           @db.Decimal(5, 2) // Percentage
+  description       String?           @db.Text
+  isActive          Boolean           @default(true)
+  effectiveFrom     DateTime
+  effectiveTo       DateTime?
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  creator           User              @relation("TaxRateCreatedBy", fields: [createdBy], references: [id])
+  
+  @@index([taxCode])
+  @@index([isActive])
+  @@map("tax_rates")
+}
+
+// Financial Statement Templates
+model FinancialReportTemplate {
+  id                Int               @id @default(autoincrement())
+  templateName      String            @db.VarChar(100)
+  reportType        String            @db.VarChar(50) // balance_sheet, income_statement, cash_flow, trial_balance
+  configuration     Json              // Flexible JSON config for report structure
+  isDefault         Boolean           @default(false)
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  creator           User              @relation("FinancialReportCreatedBy", fields: [createdBy], references: [id])
+  
+  @@index([reportType])
+  @@map("financial_report_templates")
 }
