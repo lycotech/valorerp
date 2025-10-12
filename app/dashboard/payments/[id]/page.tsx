@@ -314,7 +314,7 @@ export default function PaymentDetailPage() {
               <div>
                 <span className="text-gray-600">Status:</span>
                 <div className="font-medium text-green-600">
-                  {payment.journalEntry.status.toUpperCase()}
+                  {payment.journalEntry?.status?.toUpperCase() || 'N/A'}
                 </div>
               </div>
               <div>

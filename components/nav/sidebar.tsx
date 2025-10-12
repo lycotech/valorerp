@@ -19,6 +19,9 @@ import {
   ShoppingCart,
   DollarSign,
   Package,
+  TrendingUp,
+  Receipt,
+  BookOpen,
 } from "lucide-react";
 
 type NavItem =
@@ -154,6 +157,34 @@ function filterNavItems(
     filteredItems.push({ label: "Stock Aging", href: "/dashboard/stock-aging", icon: BarChart3 });
   }
 
+  // Reports & Analytics Module
+  const reportsChildren: { label: string; href: string }[] = [];
+  
+  if (checkMenuAccess(userRole, userPrivileges, "reports")) {
+    reportsChildren.push({ label: "Inventory Reports", href: "/dashboard/reports" });
+  }
+  
+  if (checkMenuAccess(userRole, userPrivileges, "stock_aging")) {
+    reportsChildren.push({ label: "Stock Aging", href: "/dashboard/stock-aging" });
+  }
+  
+  if (checkMenuAccess(userRole, userPrivileges, "sales")) {
+    reportsChildren.push({ label: "Sales Analytics", href: "/dashboard/sales" });
+  }
+  
+  if (checkMenuAccess(userRole, userPrivileges, "procurement")) {
+    reportsChildren.push({ label: "Procurement Analytics", href: "/dashboard/procurement/analytics" });
+    reportsChildren.push({ label: "Procurement Reports", href: "/dashboard/procurement/reports" });
+  }
+  
+  if (reportsChildren.length > 0) {
+    filteredItems.push({
+      label: "Reports & Analytics",
+      icon: TrendingUp,
+      children: reportsChildren,
+    });
+  }
+
   // Sales Module
   if (checkMenuAccess(userRole, userPrivileges, "sales")) {
     const salesChildren: { label: string; href: string }[] = [];
@@ -207,6 +238,10 @@ function filterNavItems(
     if (checkMenuAccess(userRole, userPrivileges, "supplier_payments")) {
       procurementChildren.push({ label: "Supplier Payments", href: "/dashboard/procurement/payments" });
     }
+
+    // Always add Analytics and Reports for procurement users
+    procurementChildren.push({ label: "Analytics", href: "/dashboard/procurement/analytics" });
+    procurementChildren.push({ label: "Reports", href: "/dashboard/procurement/reports" });
     
     if (procurementChildren.length > 0) {
       filteredItems.push({
@@ -222,6 +257,30 @@ function filterNavItems(
     filteredItems.push({ label: "Suppliers", href: "/dashboard/suppliers", icon: Building2 });
   }
 
+  // Financial/Accounting Module
+  // Note: Financial module will be added when frontend pages are created
+  // For now, admin and managers can access via direct URLs
+  if (userRole === "admin" || userRole === "manager") {
+    const financialChildren: { label: string; href: string }[] = [];
+    
+    financialChildren.push({ label: "Chart of Accounts", href: "/dashboard/financial/accounts" });
+    financialChildren.push({ label: "Journal Entries", href: "/dashboard/financial/journal-entries" });
+    financialChildren.push({ label: "General Ledger", href: "/dashboard/financial/ledger" });
+    financialChildren.push({ label: "Trial Balance", href: "/dashboard/financial/reports/trial-balance" });
+    financialChildren.push({ label: "Balance Sheet", href: "/dashboard/financial/reports/balance-sheet" });
+    financialChildren.push({ label: "Income Statement", href: "/dashboard/financial/reports/profit-loss" });
+    financialChildren.push({ label: "Cash Flow", href: "/dashboard/financial/reports/cash-flow" });
+    financialChildren.push({ label: "Fiscal Years", href: "/dashboard/financial/fiscal-years" });
+    
+    if (financialChildren.length > 0) {
+      filteredItems.push({
+        label: "Financial/Accounting",
+        icon: BookOpen,
+        children: financialChildren,
+      });
+    }
+  }
+
   // Users (admin only by default, or specific privilege)
   if (checkMenuAccess(userRole, userPrivileges, "users")) {
     filteredItems.push({ label: "Users", href: "/dashboard/users", icon: Users });
@@ -235,9 +294,19 @@ function filterNavItems(
   // Profile (always visible for logged in users)
   filteredItems.push({ label: "Profile", href: "/dashboard/profile", icon: User });
 
-  // Settings
+  // Settings (with Currency Management submenu)
   if (checkMenuAccess(userRole, userPrivileges, "settings")) {
-    filteredItems.push({ label: "Setting", href: "/dashboard/settings", icon: Settings });
+    const settingsChildren: { label: string; href: string }[] = [];
+    
+    settingsChildren.push({ label: "General Settings", href: "/dashboard/settings" });
+    settingsChildren.push({ label: "Currencies", href: "/dashboard/settings/currencies" });
+    settingsChildren.push({ label: "Exchange Rates", href: "/dashboard/settings/exchange-rates" });
+    
+    filteredItems.push({
+      label: "Settings",
+      icon: Settings,
+      children: settingsChildren,
+    });
   }
 
   return filteredItems;

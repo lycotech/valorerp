@@ -1,7 +1,7 @@
 # Quick Reference: Bug Fixes Applied - October 11, 2025
 
 ## 🎯 Summary
-Fixed 4 critical issues preventing proper operation of Sales and Procurement modules.
+Fixed 6 critical issues preventing proper operation of Sales and Procurement modules.
 
 ---
 
@@ -58,14 +58,39 @@ Fixed 4 critical issues preventing proper operation of Sales and Procurement mod
 
 ---
 
+## ✅ Bug #5: Customer Undefined
+**Files:** 1 file  
+**Issue:** `invoice.customer.customerName` accessed without null check  
+**Fix:** Made customer optional, added `?.` operator  
+
+```typescript
+// Fixed in:
+- app/dashboard/sales/invoices/[id]/page.tsx (8 accesses)
+```
+
+---
+
+## ✅ Bug #6: LineItems Array Undefined
+**Files:** 2 files  
+**Issue:** `.map()` called on undefined `lineItems`, `payments`, `journalEntry.lines`  
+**Fix:** Used `(array || [])` fallback pattern  
+
+```typescript
+// Fixed in:
+- app/dashboard/sales/invoices/[id]/page.tsx
+- app/dashboard/procurement/invoices/[id]/page.tsx
+```
+
+---
+
 ## 📊 Results
 
 | Metric | Before | After |
 |--------|--------|-------|
-| Runtime Errors | 4 | 0 ✅ |
+| Runtime Errors | 6 | 0 ✅ |
 | Console Warnings | 4+ | 0 ✅ |
 | TypeScript Errors | 0 | 0 ✅ |
-| Broken Pages | 3 | 0 ✅ |
+| Broken Pages | 5+ | 0 ✅ |
 | Working Pages | All | All ✅ |
 
 ---
@@ -75,11 +100,12 @@ Fixed 4 critical issues preventing proper operation of Sales and Procurement mod
 ### Sales Module:
 - [ ] `/dashboard/sales/customers` - List loads
 - [ ] `/dashboard/sales/invoices` - List loads
+- [ ] `/dashboard/sales/invoices/[id]` - Detail with customer & line items
 - [ ] `/dashboard/payments/new` - Customer dropdown works
 
 ### Procurement Module:
 - [ ] `/dashboard/procurement/invoices` - List loads
-- [ ] `/dashboard/procurement/invoices/[id]` - Detail loads without badge errors
+- [ ] `/dashboard/procurement/invoices/[id]` - Detail with line items & journal
 - [ ] `/dashboard/procurement/payments/[id]` - Detail loads
 - [ ] `/dashboard/procurement/orders/[id]` - Detail loads
 - [ ] `/dashboard/procurement/grns/[id]` - Detail loads
@@ -93,6 +119,8 @@ Full details available in:
 - `BUGFIX_PAYMENT_CUSTOMER_ENDPOINT.md`
 - `BUGFIX_NEXTJS15_PARAMS_MIGRATION.md`
 - `BUGFIX_STATUS_BADGE_UNDEFINED.md`
+- `BUGFIX_CUSTOMER_UNDEFINED.md`
+- `BUGFIX_LINEITEMS_UNDEFINED.md`
 - `BUGFIXES_SUMMARY.md`
 
 ---

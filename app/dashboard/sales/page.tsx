@@ -27,12 +27,24 @@ interface SalesSummary {
   recentInvoices: any[];
 }
 
+interface BaseCurrency {
+  code: string;
+  symbol: string;
+  name: string;
+}
+
 export default function SalesDashboardPage() {
   const [summary, setSummary] = useState<SalesSummary | null>(null);
   const [loading, setLoading] = useState(true);
+  const [baseCurrency, setBaseCurrency] = useState<BaseCurrency>({
+    code: 'USD',
+    symbol: '$',
+    name: 'US Dollar'
+  });
 
   useEffect(() => {
     fetchSummary();
+    fetchBaseCurrency();
   }, []);
 
   const fetchSummary = async () => {
@@ -46,6 +58,25 @@ export default function SalesDashboardPage() {
       console.error('Error fetching sales summary:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchBaseCurrency = async () => {
+    try {
+      const response = await fetch('/api/currencies?isBaseCurrency=true');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.currencies && data.currencies.length > 0) {
+          const base = data.currencies[0];
+          setBaseCurrency({
+            code: base.code,
+            symbol: base.symbol,
+            name: base.name
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching base currency:', error);
     }
   };
 
@@ -93,7 +124,7 @@ export default function SalesDashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              ${summary?.totalRevenue?.toLocaleString() || '0.00'}
+              {baseCurrency.symbol}{summary?.totalRevenue?.toLocaleString() || '0.00'}
             </div>
             <p className="text-xs text-muted-foreground">
               From all invoices
@@ -213,7 +244,7 @@ export default function SalesDashboardPage() {
                     <p className="text-sm text-gray-600">{invoice.customer?.customerName}</p>
                   </div>
                   <div className="text-right">
-                    <p className="font-bold">${invoice.totalAmount}</p>
+                    <p className="font-bold">{baseCurrency.symbol}{invoice.totalAmount}</p>
                     <p className="text-sm">
                       <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
                         ${invoice.status === 'paid' ? 'bg-green-100 text-green-800' :

@@ -23,14 +23,26 @@ interface Customer {
   isActive: boolean;
 }
 
+interface BaseCurrency {
+  code: string;
+  symbol: string;
+  name: string;
+}
+
 export default function CustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [filteredCustomers, setFilteredCustomers] = useState<Customer[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
+  const [baseCurrency, setBaseCurrency] = useState<BaseCurrency>({
+    code: 'USD',
+    symbol: '$',
+    name: 'US Dollar'
+  });
 
   useEffect(() => {
     fetchCustomers();
+    fetchBaseCurrency();
   }, []);
 
   useEffect(() => {
@@ -60,6 +72,25 @@ export default function CustomersPage() {
       console.error('Error fetching customers:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchBaseCurrency = async () => {
+    try {
+      const response = await fetch('/api/currencies?isBaseCurrency=true');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.currencies && data.currencies.length > 0) {
+          const base = data.currencies[0];
+          setBaseCurrency({
+            code: base.code,
+            symbol: base.symbol,
+            name: base.name
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching base currency:', error);
     }
   };
 
@@ -180,12 +211,12 @@ export default function CustomersPage() {
                 <div className="pt-3 border-t space-y-1">
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Credit Limit:</span>
-                    <span className="font-medium">${parseFloat(customer.creditLimit).toLocaleString()}</span>
+                    <span className="font-medium">{baseCurrency.symbol}{parseFloat(customer.creditLimit).toLocaleString()}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-600">Outstanding:</span>
                     <span className="font-medium text-orange-600">
-                      ${parseFloat(customer.outstandingBalance || '0').toLocaleString()}
+                      {baseCurrency.symbol}{parseFloat(customer.outstandingBalance || '0').toLocaleString()}
                     </span>
                   </div>
                 </div>

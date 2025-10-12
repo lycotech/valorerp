@@ -25,6 +25,16 @@ interface Invoice {
   balanceAmount: string;
   status: string;
   paymentStatus: string;
+  currency?: {
+    code: string;
+    symbol: string;
+  };
+}
+
+interface BaseCurrency {
+  code: string;
+  symbol: string;
+  name: string;
 }
 
 export default function InvoicesPage() {
@@ -33,8 +43,10 @@ export default function InvoicesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [loading, setLoading] = useState(true);
+  const [baseCurrency, setBaseCurrency] = useState<BaseCurrency>({ code: 'USD', symbol: '$', name: 'US Dollar' });
 
   useEffect(() => {
+    fetchBaseCurrency();
     fetchInvoices();
   }, []);
 
@@ -57,6 +69,25 @@ export default function InvoicesPage() {
 
     setFilteredInvoices(filtered);
   }, [searchTerm, statusFilter, invoices]);
+
+  const fetchBaseCurrency = async () => {
+    try {
+      const response = await fetch('/api/currencies?isBaseCurrency=true');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.currencies && data.currencies.length > 0) {
+          const base = data.currencies[0];
+          setBaseCurrency({
+            code: base.code,
+            symbol: base.symbol,
+            name: base.name
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching base currency:', error);
+    }
+  };
 
   const fetchInvoices = async () => {
     try {
@@ -96,7 +127,15 @@ export default function InvoicesPage() {
     }
   };
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string | undefined | null) => {
+    if (!status) {
+      return (
+        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+          Unknown
+        </span>
+      );
+    }
+
     const styles = {
       draft: 'bg-gray-100 text-gray-800',
       sent: 'bg-blue-100 text-blue-800',
@@ -113,7 +152,15 @@ export default function InvoicesPage() {
     );
   };
 
-  const getPaymentStatusBadge = (status: string) => {
+  const getPaymentStatusBadge = (status: string | undefined | null) => {
+    if (!status) {
+      return (
+        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+          Unknown
+        </span>
+      );
+    }
+
     const styles = {
       pending: 'bg-yellow-100 text-yellow-800',
       partial: 'bg-orange-100 text-orange-800',
@@ -258,11 +305,11 @@ export default function InvoicesPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-gray-900">
-                          ${parseFloat(invoice.totalAmount).toLocaleString()}
+                          {invoice.currency?.symbol || baseCurrency.symbol}{parseFloat(invoice.totalAmount).toLocaleString()}
                         </div>
                         {parseFloat(invoice.paidAmount) > 0 && (
                           <div className="text-xs text-gray-500">
-                            Paid: ${parseFloat(invoice.paidAmount).toLocaleString()}
+                            Paid: {invoice.currency?.symbol || baseCurrency.symbol}{parseFloat(invoice.paidAmount).toLocaleString()}
                           </div>
                         )}
                       </td>
@@ -309,10 +356,10 @@ export default function InvoicesPage() {
             </span>
             <div className="flex gap-4">
               <span className="text-gray-600">
-                Total: ${filteredInvoices.reduce((sum, inv) => sum + parseFloat(inv.totalAmount), 0).toLocaleString()}
+                Total: {baseCurrency.symbol}{filteredInvoices.reduce((sum, inv) => sum + parseFloat(inv.totalAmount), 0).toLocaleString()}
               </span>
               <span className="text-gray-600">
-                Outstanding: ${filteredInvoices.reduce((sum, inv) => sum + parseFloat(inv.balanceAmount), 0).toLocaleString()}
+                Outstanding: {baseCurrency.symbol}{filteredInvoices.reduce((sum, inv) => sum + parseFloat(inv.balanceAmount), 0).toLocaleString()}
               </span>
             </div>
           </div>

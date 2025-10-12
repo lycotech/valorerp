@@ -202,6 +202,10 @@ model User {
   reversedJournalEntries  JournalEntry[]        @relation("JournalEntryReversedBy")
   createdTaxRates         TaxRate[]             @relation("TaxRateCreatedBy")
   createdFinancialReports FinancialReportTemplate[] @relation("FinancialReportCreatedBy")
+  
+  // Multi-currency relations
+  createdCurrencies       Currency[]            @relation("CurrencyCreatedBy")
+  createdExchangeRates    ExchangeRate[]        @relation("ExchangeRateCreatedBy")
 }
 
 // User privilege system tables
@@ -754,12 +758,15 @@ model SalesInvoice {
   dueDate           DateTime
   status            DocumentStatus    @default(sent)
   paymentStatus     PaymentStatus     @default(pending)
+  currencyId        Int?              // Transaction currency
+  exchangeRate      Decimal?          @db.Decimal(18, 6) // Rate at transaction time
   subtotal          Decimal           @default(0) @db.Decimal(15, 2)
   taxAmount         Decimal           @default(0) @db.Decimal(15, 2)
   discountAmount    Decimal           @default(0) @db.Decimal(15, 2)
   totalAmount       Decimal           @default(0) @db.Decimal(15, 2)
   paidAmount        Decimal           @default(0) @db.Decimal(15, 2)
   balanceAmount     Decimal           @default(0) @db.Decimal(15, 2)
+  baseCurrencyTotal Decimal?          @db.Decimal(15, 2) // Amount in base currency
   notes             String?           @db.Text
   terms             String?           @db.Text
   createdBy         Int
@@ -769,6 +776,7 @@ model SalesInvoice {
   // Relations
   customer          Customer          @relation(fields: [customerId], references: [id])
   order             SalesOrder?       @relation("InvoiceFromOrder", fields: [orderId], references: [id])
+  currency          Currency?         @relation(fields: [currencyId], references: [id])
   creator           User              @relation("InvoiceCreatedBy", fields: [createdBy], references: [id])
   lineItems         SalesInvoiceLine[]
   payments          CustomerPayment[]
@@ -777,6 +785,7 @@ model SalesInvoice {
   @@index([customerId])
   @@index([invoiceDate])
   @@index([orderId])
+  @@index([currencyId])
   @@map("sales_invoices")
 }
 
@@ -810,7 +819,10 @@ model CustomerPayment {
   invoiceId         Int?              // Can be null for advance payments
   paymentDate       DateTime          @default(now())
   paymentMethod     PaymentMethod
+  currencyId        Int?              // Payment currency
+  exchangeRate      Decimal?          @db.Decimal(18, 6) // Rate at payment time
   amount            Decimal           @db.Decimal(15, 2)
+  baseCurrencyAmount Decimal?         @db.Decimal(15, 2) // Amount in base currency
   reference         String?           @db.VarChar(255)
   notes             String?           @db.Text
   createdBy         Int
@@ -820,12 +832,14 @@ model CustomerPayment {
   // Relations
   customer          Customer          @relation(fields: [customerId], references: [id])
   invoice           SalesInvoice?     @relation(fields: [invoiceId], references: [id])
+  currency          Currency?         @relation(fields: [currencyId], references: [id])
   creator           User              @relation("CustomerPaymentCreatedBy", fields: [createdBy], references: [id])
   
   @@index([paymentNumber])
   @@index([customerId])
   @@index([invoiceId])
   @@index([paymentDate])
+  @@index([currencyId])
   @@map("customer_payments")
 }
 
@@ -994,12 +1008,15 @@ model PurchaseInvoice {
   dueDate           DateTime
   status            DocumentStatus    @default(pending)
   paymentStatus     PaymentStatus     @default(pending)
+  currencyId        Int?              // Transaction currency
+  exchangeRate      Decimal?          @db.Decimal(18, 6) // Rate at transaction time
   subtotal          Decimal           @default(0) @db.Decimal(15, 2)
   taxAmount         Decimal           @default(0) @db.Decimal(15, 2)
   discountAmount    Decimal           @default(0) @db.Decimal(15, 2)
   totalAmount       Decimal           @default(0) @db.Decimal(15, 2)
   paidAmount        Decimal           @default(0) @db.Decimal(15, 2)
   balanceAmount     Decimal           @default(0) @db.Decimal(15, 2)
+  baseCurrencyTotal Decimal?          @db.Decimal(15, 2) // Amount in base currency
   notes             String?           @db.Text
   createdBy         Int
   createdAt         DateTime          @default(now())
@@ -1008,6 +1025,7 @@ model PurchaseInvoice {
   // Relations
   supplier          Supplier          @relation(fields: [supplierId], references: [id])
   purchaseOrder     PurchaseOrder?    @relation("PurchaseInvoiceFromOrder", fields: [purchaseOrderId], references: [id])
+  currency          Currency?         @relation(fields: [currencyId], references: [id])
   creator           User              @relation("PurchaseInvoiceCreatedBy", fields: [createdBy], references: [id])
   lineItems         PurchaseInvoiceLine[]
   payments          SupplierPayment[]
@@ -1016,6 +1034,7 @@ model PurchaseInvoice {
   @@index([supplierId])
   @@index([purchaseOrderId])
   @@index([invoiceDate])
+  @@index([currencyId])
   @@map("purchase_invoices")
 }
 
@@ -1049,7 +1068,10 @@ model SupplierPayment {
   invoiceId         Int?              // Can be null for advance payments
   paymentDate       DateTime          @default(now())
   paymentMethod     PaymentMethod
+  currencyId        Int?              // Payment currency
+  exchangeRate      Decimal?          @db.Decimal(18, 6) // Rate at payment time
   amount            Decimal           @db.Decimal(15, 2)
+  baseCurrencyAmount Decimal?         @db.Decimal(15, 2) // Amount in base currency
   reference         String?           @db.VarChar(255)
   notes             String?           @db.Text
   createdBy         Int
@@ -1059,12 +1081,14 @@ model SupplierPayment {
   // Relations
   supplier          Supplier          @relation(fields: [supplierId], references: [id])
   invoice           PurchaseInvoice?  @relation(fields: [invoiceId], references: [id])
+  currency          Currency?         @relation(fields: [currencyId], references: [id])
   creator           User              @relation("SupplierPaymentCreatedBy", fields: [createdBy], references: [id])
   
   @@index([paymentNumber])
   @@index([supplierId])
   @@index([invoiceId])
   @@index([paymentDate])
+  @@index([currencyId])
   @@map("supplier_payments")
 }
 
@@ -1210,6 +1234,8 @@ model JournalEntry {
   referenceNumber   String?           @db.VarChar(100) // External reference
   description       String            @db.Text
   status            JournalEntryStatus @default(draft)
+  currencyId        Int?              // Transaction currency
+  exchangeRate      Decimal?          @db.Decimal(18, 6) // Rate at entry time
   totalDebit        Decimal           @default(0) @db.Decimal(15, 2)
   totalCredit       Decimal           @default(0) @db.Decimal(15, 2)
   isAutomatic       Boolean           @default(false) // System-generated vs manual
@@ -1230,6 +1256,7 @@ model JournalEntry {
   // Relations
   fiscalYear        FiscalYear        @relation(fields: [fiscalYearId], references: [id])
   fiscalPeriod      FiscalPeriod      @relation(fields: [fiscalPeriodId], references: [id])
+  currency          Currency?         @relation(fields: [currencyId], references: [id])
   creator           User              @relation("JournalEntryCreatedBy", fields: [createdBy], references: [id])
   poster            User?             @relation("JournalEntryPostedBy", fields: [postedBy], references: [id])
   approver          User?             @relation("JournalEntryApprovedBy", fields: [approvedBy], references: [id])
@@ -1244,6 +1271,7 @@ model JournalEntry {
   @@index([status])
   @@index([fiscalYearId])
   @@index([fiscalPeriodId])
+  @@index([currencyId])
   @@index([sourceModule, sourceDocumentId])
   @@map("journal_entries")
 }
@@ -1337,4 +1365,58 @@ model FinancialReportTemplate {
   
   @@index([reportType])
   @@map("financial_report_templates")
+}
+
+// Multi-Currency Support
+model Currency {
+  id                    Int               @id @default(autoincrement())
+  code                  String            @unique @db.VarChar(3) // ISO 4217 codes: USD, EUR, GBP
+  name                  String            @db.VarChar(100)
+  symbol                String            @db.VarChar(10) // $, €, £
+  decimalPlaces         Int               @default(2)
+  isActive              Boolean           @default(true)
+  isBaseCurrency        Boolean           @default(false) // Only one can be true
+  createdBy             Int
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  
+  // Relations
+  creator               User              @relation("CurrencyCreatedBy", fields: [createdBy], references: [id])
+  exchangeRatesFrom     ExchangeRate[]    @relation("FromCurrency")
+  exchangeRatesTo       ExchangeRate[]    @relation("ToCurrency")
+  
+  // Transactions using this currency
+  salesInvoices         SalesInvoice[]
+  purchaseInvoices      PurchaseInvoice[]
+  customerPayments      CustomerPayment[]
+  supplierPayments      SupplierPayment[]
+  journalEntries        JournalEntry[]
+  
+  @@index([code])
+  @@index([isBaseCurrency])
+  @@index([isActive])
+  @@map("currencies")
+}
+
+model ExchangeRate {
+  id                Int               @id @default(autoincrement())
+  fromCurrencyId    Int
+  toCurrencyId      Int
+  rate              Decimal           @db.Decimal(18, 6) // High precision for accurate conversions
+  effectiveDate     DateTime
+  source            String?           @db.VarChar(50) // Manual, API, Bank, etc.
+  notes             String?           @db.Text
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  fromCurrency      Currency          @relation("FromCurrency", fields: [fromCurrencyId], references: [id])
+  toCurrency        Currency          @relation("ToCurrency", fields: [toCurrencyId], references: [id])
+  creator           User              @relation("ExchangeRateCreatedBy", fields: [createdBy], references: [id])
+  
+  @@unique([fromCurrencyId, toCurrencyId, effectiveDate])
+  @@index([fromCurrencyId, toCurrencyId])
+  @@index([effectiveDate])
+  @@map("exchange_rates")
 }

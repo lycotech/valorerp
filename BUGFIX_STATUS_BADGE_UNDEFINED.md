@@ -77,7 +77,7 @@ const getStatusBadge = (status: string | undefined | null) => {
 
 ## Files Fixed
 
-### ✅ Fixed (2 files, 4 functions total):
+### ✅ Fixed (4 files, 8 functions total):
 
 1. **`app/dashboard/procurement/invoices/[id]/page.tsx`**
    - `getStatusBadge()` - Handles undefined invoice status
@@ -86,6 +86,17 @@ const getStatusBadge = (status: string | undefined | null) => {
 2. **`app/dashboard/procurement/invoices/page.tsx`**
    - `getStatusBadge()` - Handles undefined invoice status in list
    - `getPaymentStatusBadge()` - Handles undefined payment status in list
+
+3. **`app/dashboard/sales/invoices/[id]/page.tsx`**
+   - `getStatusBadge()` - Handles undefined invoice status
+   - `getPaymentStatusBadge()` - Handles undefined payment status
+
+4. **`app/dashboard/sales/invoices/page.tsx`**
+   - `getStatusBadge()` - Handles undefined invoice status in list
+   - `getPaymentStatusBadge()` - Handles undefined payment status in list
+
+5. **`app/dashboard/payments/[id]/page.tsx`**
+   - Fixed journal entry status display with optional chaining
 
 ## Changes Applied
 

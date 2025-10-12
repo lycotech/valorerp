@@ -36,14 +36,14 @@ interface Invoice {
   balanceAmount: string;
   notes: string | null;
   terms: string | null;
-  customer: {
+  customer?: {
     customerCode: string;
     customerName: string;
     email: string | null;
     phone: string | null;
     address: string | null;
   };
-  lineItems: Array<{
+  lineItems?: Array<{
     id: number;
     description: string;
     quantity: string;
@@ -67,7 +67,7 @@ interface JournalEntry {
   description: string;
   referenceNumber: string;
   status: string;
-  lines: Array<{
+  lines?: Array<{
     id: number;
     lineNumber: number;
     account: {
@@ -151,7 +151,15 @@ export default function InvoiceDetailPage() {
     }
   };
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string | undefined | null) => {
+    if (!status) {
+      return (
+        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800">
+          UNKNOWN
+        </span>
+      );
+    }
+
     const styles = {
       draft: 'bg-gray-100 text-gray-800',
       sent: 'bg-blue-100 text-blue-800',
@@ -167,7 +175,15 @@ export default function InvoiceDetailPage() {
     );
   };
 
-  const getPaymentStatusBadge = (status: string) => {
+  const getPaymentStatusBadge = (status: string | undefined | null) => {
+    if (!status) {
+      return (
+        <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-800">
+          UNKNOWN
+        </span>
+      );
+    }
+
     const styles = {
       pending: 'bg-yellow-100 text-yellow-800',
       partial: 'bg-orange-100 text-orange-800',
@@ -261,22 +277,22 @@ export default function InvoiceDetailPage() {
               <div className="space-y-2">
                 <div>
                   <p className="text-sm text-gray-600">Customer</p>
-                  <p className="font-medium">{invoice.customer.customerName}</p>
-                  <p className="text-sm text-gray-500">{invoice.customer.customerCode}</p>
+                  <p className="font-medium">{invoice.customer?.customerName || 'N/A'}</p>
+                  <p className="text-sm text-gray-500">{invoice.customer?.customerCode || ''}</p>
                 </div>
-                {invoice.customer.email && (
+                {invoice.customer?.email && (
                   <div>
                     <p className="text-sm text-gray-600">Email</p>
                     <p className="text-sm">{invoice.customer.email}</p>
                   </div>
                 )}
-                {invoice.customer.phone && (
+                {invoice.customer?.phone && (
                   <div>
                     <p className="text-sm text-gray-600">Phone</p>
                     <p className="text-sm">{invoice.customer.phone}</p>
                   </div>
                 )}
-                {invoice.customer.address && (
+                {invoice.customer?.address && (
                   <div>
                     <p className="text-sm text-gray-600">Address</p>
                     <p className="text-sm">{invoice.customer.address}</p>
@@ -307,7 +323,7 @@ export default function InvoiceDetailPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y">
-                    {invoice.lineItems.map((item) => (
+                    {(invoice.lineItems || []).map((item) => (
                       <tr key={item.id}>
                         <td className="px-4 py-3 text-sm">{item.description}</td>
                         <td className="px-4 py-3 text-sm text-right">{parseFloat(item.quantity).toFixed(2)}</td>
@@ -389,7 +405,7 @@ export default function InvoiceDetailPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y">
-                        {journalEntry.lines.map((line) => (
+                        {(journalEntry.lines || []).map((line) => (
                           <tr key={line.id}>
                             <td className="px-4 py-3 text-sm">{line.lineNumber}</td>
                             <td className="px-4 py-3">
@@ -411,10 +427,10 @@ export default function InvoiceDetailPage() {
                         <tr>
                           <td colSpan={2} className="px-4 py-2 text-sm text-right">Totals:</td>
                           <td className="px-4 py-2 text-sm text-right">
-                            ${journalEntry.lines.reduce((sum, line) => sum + parseFloat(line.debitAmount), 0).toFixed(2)}
+                            ${(journalEntry.lines || []).reduce((sum, line) => sum + parseFloat(line.debitAmount), 0).toFixed(2)}
                           </td>
                           <td className="px-4 py-2 text-sm text-right">
-                            ${journalEntry.lines.reduce((sum, line) => sum + parseFloat(line.creditAmount), 0).toFixed(2)}
+                            ${(journalEntry.lines || []).reduce((sum, line) => sum + parseFloat(line.creditAmount), 0).toFixed(2)}
                           </td>
                         </tr>
                       </tfoot>

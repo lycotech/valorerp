@@ -55,7 +55,7 @@ interface JournalEntry {
   entryDate: string;
   totalDebit: number;
   totalCredit: number;
-  lines: JournalLine[];
+  lines?: JournalLine[];
 }
 
 interface PurchaseInvoice {
@@ -73,8 +73,8 @@ interface PurchaseInvoice {
   balanceAmount: number;
   notes: string;
   supplier: Supplier;
-  lineItems: LineItem[];
-  payments: Payment[];
+  lineItems?: LineItem[];
+  payments?: Payment[];
   creator: {
     username: string;
   };
@@ -325,7 +325,7 @@ export default function PurchaseInvoiceDetailPage({ params: paramsPromise }: { p
                   </tr>
                 </thead>
                 <tbody className="bg-white divide-y divide-gray-200">
-                  {invoice.lineItems.map((item) => (
+                  {(invoice.lineItems || []).map((item) => (
                     <tr key={item.id}>
                       <td className="px-4 py-4">
                         <div className="text-sm font-medium text-gray-900">{item.inventory.itemName}</div>
@@ -381,7 +381,7 @@ export default function PurchaseInvoiceDetailPage({ params: paramsPromise }: { p
                     </tr>
                   </thead>
                   <tbody className="bg-white divide-y divide-gray-200">
-                    {invoice.journalEntry.lines.map((line) => (
+                    {(invoice.journalEntry.lines || []).map((line) => (
                       <tr key={line.lineNumber}>
                         <td className="px-4 py-4">
                           <div className="text-sm font-medium text-gray-900">{line.account.accountName}</div>
@@ -519,12 +519,12 @@ export default function PurchaseInvoiceDetailPage({ params: paramsPromise }: { p
           </div>
 
           {/* Payments */}
-          {invoice.payments.length > 0 && (
+          {(invoice.payments || []).length > 0 && (
             <div className="bg-white rounded-lg shadow p-6">
               <h2 className="text-lg font-semibold text-gray-900 mb-4">Payments</h2>
               
               <div className="space-y-3">
-                {invoice.payments.map((payment) => (
+                {(invoice.payments || []).map((payment) => (
                   <div key={payment.id} className="flex justify-between items-center pb-3 border-b last:border-b-0">
                     <div>
                       <Link

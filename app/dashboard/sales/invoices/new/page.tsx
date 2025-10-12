@@ -50,6 +50,12 @@ interface InventoryItem {
   unit: string;
 }
 
+interface BaseCurrency {
+  code: string;
+  symbol: string;
+  name: string;
+}
+
 export default function InvoiceFormPage() {
   const router = useRouter();
   const params = useParams();
@@ -71,6 +77,7 @@ export default function InvoiceFormPage() {
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [baseCurrency, setBaseCurrency] = useState<BaseCurrency>({ code: 'USD', symbol: '$', name: 'US Dollar' });
 
   // Calculation states
   const [subtotal, setSubtotal] = useState(0);
@@ -78,6 +85,7 @@ export default function InvoiceFormPage() {
   const [total, setTotal] = useState(0);
 
   useEffect(() => {
+    fetchBaseCurrency();
     fetchCustomers();
     fetchInventory();
     if (isEditing) {
@@ -99,12 +107,31 @@ export default function InvoiceFormPage() {
     calculateTotals();
   }, [formData.lineItems]);
 
+  const fetchBaseCurrency = async () => {
+    try {
+      const response = await fetch('/api/currencies?isBaseCurrency=true');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.currencies && data.currencies.length > 0) {
+          const base = data.currencies[0];
+          setBaseCurrency({
+            code: base.code,
+            symbol: base.symbol,
+            name: base.name
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching base currency:', error);
+    }
+  };
+
   const fetchCustomers = async () => {
     try {
       const response = await fetch('/api/customers');
       if (response.ok) {
         const data = await response.json();
-        setCustomers(data.filter((c: Customer) => c.customerName)); // Filter out invalid customers
+        setCustomers((data.customers || []).filter((c: Customer) => c.customerName)); // Filter out invalid customers
       }
     } catch (error) {
       console.error('Error fetching customers:', error);
@@ -113,10 +140,10 @@ export default function InvoiceFormPage() {
 
   const fetchInventory = async () => {
     try {
-      const response = await fetch('/api/inventory');
+      const response = await fetch('/api/inventory/list');
       if (response.ok) {
         const data = await response.json();
-        setInventory(data);
+        setInventory(data.rows || []);
       }
     } catch (error) {
       console.error('Error fetching inventory:', error);
@@ -528,7 +555,7 @@ export default function InvoiceFormPage() {
                       <Label>Line Total</Label>
                       <Input
                         type="text"
-                        value={`$${parseFloat(item.lineTotal).toFixed(2)}`}
+                        value={`${baseCurrency.symbol}${parseFloat(item.lineTotal).toFixed(2)}`}
                         disabled
                         className="text-sm bg-gray-50"
                       />
@@ -547,7 +574,7 @@ export default function InvoiceFormPage() {
                   </div>
 
                   <div className="flex justify-end text-xs text-gray-600">
-                    Tax: ${parseFloat(item.taxAmount).toFixed(2)}
+                    Tax: {baseCurrency.symbol}{parseFloat(item.taxAmount).toFixed(2)}
                   </div>
                 </div>
               ))}
@@ -568,16 +595,16 @@ export default function InvoiceFormPage() {
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">Subtotal:</span>
-              <span className="font-medium">${subtotal.toFixed(2)}</span>
+              <span className="font-medium">{baseCurrency.symbol}{subtotal.toFixed(2)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-gray-600">Tax:</span>
-              <span className="font-medium">${totalTax.toFixed(2)}</span>
+              <span className="font-medium">{baseCurrency.symbol}{totalTax.toFixed(2)}</span>
             </div>
             <div className="border-t pt-2 flex justify-between">
               <span className="text-lg font-bold">Total:</span>
               <span className="text-lg font-bold text-blue-600">
-                ${total.toFixed(2)}
+                {baseCurrency.symbol}{total.toFixed(2)}
               </span>
             </div>
           </div>

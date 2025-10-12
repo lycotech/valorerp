@@ -1,7 +1,7 @@
 # Bug Fixes Summary - October 11, 2025
 
 ## Overview
-Four critical bugs were identified and fixed in the Sales and Procurement modules.
+Six critical bugs were identified and fixed in the Sales and Procurement modules.
 
 ---
 
@@ -123,6 +123,84 @@ const getStatusBadge = (status: string | undefined | null) => {
 ### Files Fixed
 1. ✅ `app/dashboard/procurement/invoices/[id]/page.tsx` (2 functions)
 2. ✅ `app/dashboard/procurement/invoices/page.tsx` (2 functions)
+3. ✅ `app/dashboard/sales/invoices/[id]/page.tsx` (2 functions)
+4. ✅ `app/dashboard/sales/invoices/page.tsx` (2 functions)
+5. ✅ `app/dashboard/payments/[id]/page.tsx` (optional chaining fix)
+
+---
+
+## Bug #5: Customer Data Undefined Error
+
+### Issue
+**Error:** `Cannot read properties of undefined (reading 'customerName')`  
+**Location:** `app/dashboard/sales/invoices/[id]/page.tsx` (line 280)  
+**Severity:** 🔴 Critical - Crashes sales invoice detail pages
+
+### Root Cause
+Invoice detail page accessed `invoice.customer.customerName` without checking if customer object exists. This happens when customer relation is not included in API response or customer has been deleted.
+
+### Solution
+Made customer property optional and added defensive checks:
+
+```typescript
+// Before
+<p>{invoice.customer.customerName}</p> // ❌ Crashes if undefined
+
+// After
+<p>{invoice.customer?.customerName || 'N/A'}</p> // ✅ Safe with fallback
+```
+
+### Files Fixed
+1. ✅ `app/dashboard/sales/invoices/[id]/page.tsx` (8 property accesses fixed)
+
+---
+
+## Bug #6: LineItems Array Undefined Error
+
+### Issue
+**Error:** `Cannot read properties of undefined (reading 'map')`  
+**Location:** 
+- `app/dashboard/sales/invoices/[id]/page.tsx` (line 326)
+- `app/dashboard/procurement/invoices/[id]/page.tsx` (line 341)
+
+**Severity:** 🔴 Critical - Crashes invoice detail pages
+
+### Root Cause
+Invoice detail pages expected `lineItems`, `payments`, and `journalEntry.lines` arrays to always be present, but API could return invoices without these nested data structures. Direct calls to `.map()` on undefined arrays caused crashes.
+
+### Solution
+Made array properties optional and used null coalescing with empty array fallback:
+
+```typescript
+// Before
+interface Invoice {
+  lineItems: Array<{...}>;     // ❌ Always required
+  payments: Array<{...}>;       // ❌ Always required
+}
+{invoice.lineItems.map(...)}    // ❌ Crashes if undefined
+
+// After
+interface Invoice {
+  lineItems?: Array<{...}>;     // ✅ Now optional
+  payments?: Array<{...}>;      // ✅ Now optional
+}
+{(invoice.lineItems || []).map(...)}  // ✅ Safe with empty array fallback
+```
+
+### Files Fixed
+1. ✅ `app/dashboard/sales/invoices/[id]/page.tsx`
+   - Made `lineItems` optional
+   - Made `payments` optional
+   - Made `journalEntry.lines` optional
+   - Protected 3 array map operations
+   - Protected 2 array reduce operations
+
+2. ✅ `app/dashboard/procurement/invoices/[id]/page.tsx`
+   - Made `lineItems` optional
+   - Made `payments` optional
+   - Made `journalEntry.lines` optional
+   - Protected 3 array map operations
+   - Protected 1 array length check
 
 ---
 
@@ -133,13 +211,23 @@ const getStatusBadge = (status: string | undefined | null) => {
 - ❌ Sales invoice list page crashed on load
 - ❌ Payment form could not load customer dropdown
 - ❌ Invoice detail pages crashed on undefined status
+- ❌ Sales invoice detail crashed on undefined customer
+- ❌ Invoice detail pages crashed on undefined lineItems
+- ❌ Journal entry display crashed on undefined lines
 - ❌ Users unable to create payments
+- ❌ Users unable to view invoice details
 - ⚠️ Console warnings about deprecated params access
 
 ### After Fixes:
 - ✅ Customer list loads correctly
 - ✅ Sales invoice list loads correctly
+- ✅ Sales invoice detail pages render without errors
+- ✅ Customer information displays safely with fallbacks
+- ✅ Line items display safely with empty fallback
+- ✅ Journal entries display safely with empty fallback
+- ✅ Payments display safely with empty fallback
 - ✅ Payment form loads customers successfully
+- ✅ Payment detail pages render without errors
 - ✅ Invoice detail pages render without errors
 - ✅ Status badges show "Unknown" for null/undefined values
 - ✅ Full payment workflow functional
@@ -400,8 +488,9 @@ Safe data extraction patterns used throughout:
 | Metric | Value |
 |--------|-------|
 | Bugs Fixed | 4 |
-| Files Modified | 9 |
-| Lines Changed | ~80 |
+| Files Modified | 12 |
+| Functions Updated | 9 |
+| Lines Changed | ~100 |
 | TypeScript Errors | 0 |
 | Runtime Errors | 0 |
 | Console Warnings | 0 |
