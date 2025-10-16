@@ -168,7 +168,7 @@ export default function LoginPage() {
                 {appName}
                 <Sparkles className="w-6 h-6" />
               </h1>
-              <p className="text-white/90 text-sm font-medium">Inventory Management System</p>
+              <p className="text-white/90 text-sm font-medium">Enterprise Resource Planning System</p>
             </div>
           </div>
 

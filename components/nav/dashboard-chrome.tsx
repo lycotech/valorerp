@@ -148,72 +148,77 @@ export function DashboardChrome({ children, user }: { children: React.ReactNode;
         {/* Spacer for mobile topbar */}
         <div className="md:hidden h-14" />
         
-        {/* Desktop header */}
-        <div className="hidden md:block bg-white dark:bg-gray-900/95 border-b border-gray-200 dark:border-gray-800 px-6 py-4">
-          <div className="flex items-center justify-between">
-            {/* Search Bar */}
-            <div className="flex-1 max-w-md">
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <svg className="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
-                </div>
-                <input
-                  type="text"
-                  placeholder="Search something..."
-                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md leading-5 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-sm"
-                />
-                <div className="absolute inset-y-0 right-0 flex items-center pr-3">
-                  <kbd className="inline-flex items-center border border-gray-200 dark:border-gray-600 rounded px-1.5 py-0.5 text-xs font-mono font-medium text-gray-500 dark:text-gray-400">
-                    ⌘K
-                  </kbd>
+        {/* Desktop header - Modern Enhanced */}
+        <div className="hidden md:block bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-b border-slate-200 dark:border-gray-800 shadow-sm">
+          <div className="px-8 py-4">
+            <div className="flex items-center justify-between">
+              {/* Search Bar - Enhanced */}
+              <div className="flex-1 max-w-xl">
+                <div className="relative group">
+                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <svg className="h-5 w-5 text-slate-400 group-focus-within:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
+                  <input
+                    type="text"
+                    placeholder="Search inventory, items, reports..."
+                    className="block w-full pl-12 pr-20 py-3 border-2 border-slate-200 dark:border-gray-600 rounded-xl leading-5 bg-slate-50 dark:bg-gray-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-4 focus:ring-blue-100 focus:border-blue-500 focus:bg-white text-sm font-medium transition-all duration-200 hover:border-slate-300"
+                  />
+                  <div className="absolute inset-y-0 right-0 flex items-center pr-4 gap-1">
+                    <kbd className="hidden sm:inline-flex items-center border-2 border-slate-200 dark:border-gray-600 rounded-lg px-2 py-1 text-xs font-mono font-bold text-slate-500 dark:text-gray-400 bg-white dark:bg-gray-800 shadow-sm">
+                      ⌘K
+                    </kbd>
+                  </div>
                 </div>
               </div>
-            </div>
-            
-            {/* Right side with profile */}
-            <div className="flex items-center gap-4 ml-6">
-              {/* Language/Country Flag */}
-              <button className="flex items-center gap-2 px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800">
-                <span className="text-lg">🇺🇸</span>
-              </button>
               
-              {/* Theme Toggle */}
-              <button 
-                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400"
-                onClick={() => {
-                  const root = document.documentElement;
-                  const isDark = root.classList.contains('dark');
-                  if (isDark) {
-                    root.classList.remove('dark');
-                  } else {
-                    root.classList.add('dark');
-                  }
-                }}
-              >
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
-                </svg>
-              </button>
+              {/* Right side with enhanced buttons */}
+              <div className="flex items-center gap-3 ml-6">
+                {/* Language/Country Flag - Enhanced */}
+                <button className="flex items-center gap-2 px-3 py-2 rounded-xl hover:bg-slate-100 dark:hover:bg-gray-800 transition-all duration-200 hover:scale-105 border-2 border-transparent hover:border-slate-200">
+                  <span className="text-xl">🇺🇸</span>
+                  <span className="text-xs font-semibold text-slate-600 dark:text-gray-400 hidden xl:block">EN</span>
+                </button>
+                
+                {/* Theme Toggle - Enhanced */}
+                <button 
+                  className="p-2.5 rounded-xl hover:bg-gradient-to-br hover:from-amber-50 hover:to-orange-50 dark:hover:bg-gray-800 text-slate-600 dark:text-gray-400 hover:text-amber-600 transition-all duration-200 hover:scale-105 border-2 border-transparent hover:border-amber-200"
+                  onClick={() => {
+                    const root = document.documentElement;
+                    const isDark = root.classList.contains('dark');
+                    if (isDark) {
+                      root.classList.remove('dark');
+                    } else {
+                      root.classList.add('dark');
+                    }
+                  }}
+                  title="Toggle theme"
+                >
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                  </svg>
+                </button>
+                
+                {/* Notifications - Enhanced */}
+                <button className="relative p-2.5 rounded-xl hover:bg-gradient-to-br hover:from-red-50 hover:to-pink-50 dark:hover:bg-gray-800 text-slate-600 dark:text-gray-400 hover:text-red-600 transition-all duration-200 hover:scale-105 border-2 border-transparent hover:border-red-200" title="Notifications">
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                  </svg>
+                  <span className="absolute top-1 right-1 h-2.5 w-2.5 bg-gradient-to-br from-red-500 to-red-600 rounded-full ring-2 ring-white dark:ring-gray-900 animate-pulse"></span>
+                  <span className="absolute top-0 right-0 h-2 w-2 bg-red-500 rounded-full animate-ping"></span>
+                </button>
               
-              {/* Notifications */}
-              <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 relative">
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-5 5v-5zM4 19h6m2-2v2a2 2 0 002 2h2a2 2 0 002-2v-2M9 7a3 3 0 106 0v4a3 3 0 01-3 3 3 3 0 01-3-3V7z" />
-                </svg>
-                <span className="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full"></span>
-              </button>
+                {/* Settings - Enhanced */}
+                <button className="p-2.5 rounded-xl hover:bg-gradient-to-br hover:from-slate-50 hover:to-slate-100 dark:hover:bg-gray-800 text-slate-600 dark:text-gray-400 hover:text-slate-900 transition-all duration-200 hover:scale-105 hover:rotate-90 border-2 border-transparent hover:border-slate-200" title="Settings">
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                </button>
               
-              {/* Settings */}
-              <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400">
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              </button>
-              
-              <ProfileDropdown user={user} size={36} />
+                <ProfileDropdown user={user} size={40} />
+              </div>
             </div>
           </div>
         </div>

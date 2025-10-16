@@ -52,52 +52,86 @@ export default function LandingPage() {
     {
       icon: Package,
       title: "Inventory Management",
-      description: "Complete stock control with real-time tracking, multi-warehouse support, and automated reorder alerts.",
+      description: "Complete stock control with real-time tracking, multi-warehouse support, batch management, and automated alerts.",
       color: "from-blue-500 to-blue-600",
-      iconBg: "bg-blue-500"
-    },
-    {
-      icon: AlertCircle,
-      title: "Smart Alerts & Notifications",
-      description: "Stay informed with low stock alerts, expiry notifications, and batch tracking with voice announcements.",
-      color: "from-red-500 to-red-600",
-      iconBg: "bg-red-500"
-    },
-    {
-      icon: BarChart3,
-      title: "Advanced Analytics",
-      description: "Detailed reports and interactive analytics for data-driven inventory decisions and trend analysis.",
-      color: "from-purple-500 to-purple-600",
-      iconBg: "bg-purple-500"
-    },
-    {
-      icon: Warehouse,
-      title: "Multi-Warehouse Support",
-      description: "Manage multiple warehouses with seamless stock transfers and location-based inventory tracking.",
-      color: "from-green-500 to-green-600",
-      iconBg: "bg-green-500"
-    },
-    {
-      icon: Users,
-      title: "User & Role Management",
-      description: "Advanced security with role-based access control and comprehensive user privilege management.",
-      color: "from-orange-500 to-orange-600",
-      iconBg: "bg-orange-500"
+      iconBg: "bg-blue-500",
+      status: "✅ Complete"
     },
     {
       icon: TrendingUp,
-      title: "Stock Aging Analysis",
-      description: "Track inventory age with detailed aging reports to optimize stock turnover and reduce waste.",
+      title: "Sales Module",
+      description: "End-to-end sales process: quotations, orders, invoices, payments, and customer management with analytics.",
+      color: "from-green-500 to-green-600",
+      iconBg: "bg-green-500",
+      status: "✅ 85% Complete"
+    },
+    {
+      icon: Package,
+      title: "Procurement Module",
+      description: "Complete procurement cycle: requisitions, purchase orders, GRN with quality checks, and supplier management.",
+      color: "from-purple-500 to-purple-600",
+      iconBg: "bg-purple-500",
+      status: "✅ 90% Complete"
+    },
+    {
+      icon: BarChart3,
+      title: "Financial Accounting",
+      description: "Full accounting system with chart of accounts, journal entries, general ledger, and financial reports including multi-currency support.",
       color: "from-cyan-500 to-cyan-600",
-      iconBg: "bg-cyan-500"
+      iconBg: "bg-cyan-500",
+      status: "✅ 75% Complete"
+    },
+    {
+      icon: FileText,
+      title: "Point of Sale (POS)",
+      description: "Fast retail checkout with barcode scanning, multiple payment methods, shift management, and receipt printing.",
+      color: "from-orange-500 to-orange-600",
+      iconBg: "bg-orange-500",
+      status: "🔄 Coming Soon"
+    },
+    {
+      icon: Users,
+      title: "CRM & Customer Management",
+      description: "Lead management, sales pipeline, opportunity tracking, and complete customer relationship management.",
+      color: "from-pink-500 to-pink-600",
+      iconBg: "bg-pink-500",
+      status: "🔄 Planned"
+    },
+    {
+      icon: Warehouse,
+      title: "Manufacturing Module",
+      description: "Bill of materials (BOM), work orders, production planning, MRP, and manufacturing cost tracking.",
+      color: "from-indigo-500 to-indigo-600",
+      iconBg: "bg-indigo-500",
+      status: "🔄 Planned"
+    },
+    {
+      icon: Users,
+      title: "Human Resources (HR)",
+      description: "Employee management, attendance tracking, leave management, payroll processing, and performance reviews.",
+      color: "from-red-500 to-red-600",
+      iconBg: "bg-red-500",
+      status: "🔄 Planned"
+    },
+    {
+      icon: AlertCircle,
+      title: "Smart Alerts & Workflow",
+      description: "Real-time alerts for low stock, expiring items, approval workflows, and automated notifications via email and SMS.",
+      color: "from-amber-500 to-amber-600",
+      iconBg: "bg-amber-500",
+      status: "✅ Complete"
     }
   ];
 
   const additionalFeatures = [
-    { icon: Shield, text: "Secure Platform with enterprise-grade data protection" },
-    { icon: Clock, text: "Real-time Updates with instant synchronization" },
-    { icon: Zap, text: "Fast Performance optimized for large-scale operations" },
-    { icon: FileText, text: "Comprehensive Reporting for insights and compliance" }
+    { icon: Shield, text: "Role-Based Access Control with granular privileges" },
+    { icon: Clock, text: "Multi-Warehouse Support with stock transfers" },
+    { icon: Zap, text: "Multi-Currency Support for international business" },
+    { icon: FileText, text: "Comprehensive Reports: Trial Balance, P&L, Balance Sheet, Cash Flow" },
+    { icon: BarChart3, text: "Real-time Analytics Dashboards for all modules" },
+    { icon: Package, text: "Batch Management with expiry tracking" },
+    { icon: Users, text: "User Privileges System for menu access and operations" },
+    { icon: TrendingUp, text: "Stock Aging Analysis and Inventory Reports" }
   ];
 
   return (
@@ -120,14 +154,14 @@ export default function LandingPage() {
               {appName}
             </span>
             <span className="block text-3xl md:text-5xl font-bold bg-gradient-to-r from-blue-200 via-purple-200 to-pink-200 bg-clip-text text-transparent">
-              Inventory Management System ✨
+              Enterprise Resource Planning System ✨
             </span>
           </h1>
 
           {/* Subtitle */}
           <p className="mt-8 max-w-3xl mx-auto text-center text-xl md:text-2xl text-white/90 leading-relaxed">
-            🚀 Streamline your inventory operations with our comprehensive platform for managing stock, 
-            warehouses, alerts, and analytics with style and efficiency!
+            🚀 Transform your entire business operations with our comprehensive ERP platform—
+            from inventory and sales to procurement, accounting, and beyond, all seamlessly integrated!
           </p>
 
           {/* CTA Buttons */}
@@ -154,10 +188,10 @@ export default function LandingPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
         <div className="text-center mb-16">
           <h2 className="text-4xl md:text-5xl font-extrabold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent mb-4">
-            Powerful Features
+            Complete ERP Modules
           </h2>
           <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            Everything you need to manage your inventory efficiently and effectively
+            From inventory to accounting, sales to manufacturing—everything you need to run your business efficiently
           </p>
         </div>
 
@@ -169,17 +203,20 @@ export default function LandingPage() {
                 key={index}
                 className="group bg-white rounded-3xl p-8 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 border border-slate-200"
               >
-                <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.color} flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
-                  <Icon className="w-8 h-8 text-white" />
+                <div className="flex items-center justify-between mb-4">
+                  <div className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${feature.color} flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
+                    <Icon className="w-8 h-8 text-white" />
+                  </div>
+                  <span className={`text-xs font-semibold px-3 py-1 rounded-full ${
+                    feature.status.includes('Complete') 
+                      ? 'bg-green-100 text-green-700' 
+                      : 'bg-amber-100 text-amber-700'
+                  }`}>
+                    {feature.status}
+                  </span>
                 </div>
                 
-                <h3 className="text-xl font-bold text-slate-900 mb-3 flex items-center gap-2">
-                  {feature.icon === Package && "📦"} 
-                  {feature.icon === AlertCircle && "🔔"}
-                  {feature.icon === BarChart3 && "📊"}
-                  {feature.icon === Warehouse && "🏭"}
-                  {feature.icon === Users && "👥"}
-                  {feature.icon === TrendingUp && "📈"}
+                <h3 className="text-xl font-bold text-slate-900 mb-3">
                   {feature.title}
                 </h3>
                 
