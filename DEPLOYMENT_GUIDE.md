@@ -43,19 +43,49 @@ Your HostGator database details:
    https://gator4410.hostgator.com:2083
    ```
 
-2. **Run Prisma migrations** (locally first):
+2. **Get your database credentials from cPanel**:
+   - Database Name: Usually `cpanel_username_database_name`
+   - Username: Usually `cpanel_username_dbuser`
+   - Password: Your database password
+   - Host: `gator4410.hostgator.com`
+   - Port: `3306`
+
+3. **Format your DATABASE_URL correctly**:
    ```bash
-   # Update your DATABASE_URL in .env
-   DATABASE_URL="mysql://username:password@gator4410.hostgator.com:3306/database_name"
+   # Basic format (replace with your actual credentials):
+   DATABASE_URL="mysql://cpanel_username_dbuser:your_password@gator4410.hostgator.com:3306/cpanel_username_dbname"
    
+   # If password contains special characters, URL encode them:
+   # @ becomes %40
+   # # becomes %23
+   # ! becomes %21
+   # ( becomes %28
+   # ) becomes %29
+   # + becomes %2B
+   
+   # Example with encoded password:
+   DATABASE_URL="mysql://cnbezvte_valoruser:4%23Uq6%28b%21r%2Brg@gator4410.hostgator.com:3306/cnbezvte_valorerp"
+   ```
+
+4. **Test connection locally**:
+   ```bash
+   # Update your .env with the correct DATABASE_URL
+   # Then test with Prisma:
+   npx prisma db push
+   
+   # This will create all tables in your HostGator database
+   ```
+
+5. **Run Prisma migrations**:
+   ```bash
    # Generate Prisma client
    npx prisma generate
    
-   # Deploy database schema
+   # Deploy database schema to HostGator
    npx prisma db push
    ```
 
-3. **Seed initial data** (if needed):
+6. **Seed initial data** (if needed):
    ```bash
    npm run db:seed
    ```
@@ -316,14 +346,46 @@ npm run build
 
 #### 2. Database Connection Issues
 
-**Error**: `Can't reach database server`
-```bash
-# Check your DATABASE_URL format:
-DATABASE_URL="mysql://username:password@gator4410.hostgator.com:3306/database_name?sslaccept=strict"
+**Error**: `Can't reach database server` or `invalid port number in database URL`
 
-# Add SSL parameters if needed:
-DATABASE_URL="mysql://username:password@gator4410.hostgator.com:3306/database_name?ssl=true&sslcert=/path/to/cert"
-```
+**Common HostGator Connection Issues:**
+
+1. **Incorrect URL format** - Most common issue:
+   ```bash
+   # ❌ WRONG - Extra %40 before hostname:
+   DATABASE_URL="mysql://username:password%40hostname:3306/database"
+   
+   # ✅ CORRECT - Only one @ symbol:
+   DATABASE_URL="mysql://username:password@gator4410.hostgator.com:3306/database_name"
+   ```
+
+2. **Special characters in password** - Must be URL encoded:
+   ```bash
+   # If your password is: MyPass@123#Test
+   # URL encode it as: MyPass%40123%23Test
+   DATABASE_URL="mysql://username:MyPass%40123%23Test@gator4410.hostgator.com:3306/database_name"
+   ```
+
+3. **HostGator-specific connection format**:
+   ```bash
+   # Standard HostGator format:
+   DATABASE_URL="mysql://cpanel_user:password@gator4410.hostgator.com:3306/cpanel_database"
+   
+   # With SSL (if required):
+   DATABASE_URL="mysql://cpanel_user:password@gator4410.hostgator.com:3306/cpanel_database?ssl=true&sslaccept=strict"
+   
+   # With connection pool:
+   DATABASE_URL="mysql://cpanel_user:password@gator4410.hostgator.com:3306/cpanel_database?connection_limit=5"
+   ```
+
+4. **Test connection locally first**:
+   ```bash
+   # Test with Prisma:
+   npx prisma db push
+   
+   # Test with direct connection:
+   mysql -h gator4410.hostgator.com -P 3306 -u your_username -p your_database
+   ```
 
 #### 3. Environment Variables Not Working
 

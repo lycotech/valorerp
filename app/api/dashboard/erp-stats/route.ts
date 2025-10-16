@@ -11,84 +11,105 @@ export async function GET() {
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 
-    // Financial Overview
-    const [salesRevenue, purchaseExpenses, totalInvoices, totalPurchaseInvoices] = await Promise.all([
-      // Sales Revenue (paid + partial via paymentStatus)
-      prisma.salesInvoice.aggregate({
-        where: {
-          paymentStatus: { in: ['paid', 'partial'] },
-          invoiceDate: { gte: startOfMonth }
-        },
-        _sum: { paidAmount: true }
-      }),
-      
-      // Purchase Expenses (paid + partial)
-      prisma.purchaseInvoice.aggregate({
-        where: {
-          paymentStatus: { in: ['paid', 'partial'] },
-          invoiceDate: { gte: startOfMonth }
-        },
-        _sum: { paidAmount: true }
-      }),
+    // Financial Overview - with fallbacks if tables don't exist
+    let salesRevenue: any = { _sum: { paidAmount: null } };
+    let purchaseExpenses: any = { _sum: { paidAmount: null } };
+    let totalInvoices = 0;
+    let totalPurchaseInvoices = 0;
+    
+    try {
+      [salesRevenue, purchaseExpenses, totalInvoices, totalPurchaseInvoices] = await Promise.all([
+        // Sales Revenue (paid + partial via paymentStatus)
+        prisma.salesInvoice.aggregate({
+          where: {
+            paymentStatus: { in: ['paid', 'partial'] },
+            invoiceDate: { gte: startOfMonth }
+          },
+          _sum: { paidAmount: true }
+        }).catch(() => ({ _sum: { paidAmount: null } })),
+        
+        // Purchase Expenses (paid + partial)
+        prisma.purchaseInvoice.aggregate({
+          where: {
+            paymentStatus: { in: ['paid', 'partial'] },
+            invoiceDate: { gte: startOfMonth }
+          },
+          _sum: { paidAmount: true }
+        }).catch(() => ({ _sum: { paidAmount: null } })),
 
-      // Total invoices this month
-      prisma.salesInvoice.count({
-        where: { invoiceDate: { gte: startOfMonth } }
-      }),
+        // Total invoices this month
+        prisma.salesInvoice.count({
+          where: { invoiceDate: { gte: startOfMonth } }
+        }).catch(() => 0),
 
-      // Total purchase invoices this month
-      prisma.purchaseInvoice.count({
-        where: { invoiceDate: { gte: startOfMonth } }
-      })
-    ]);
+        // Total purchase invoices this month
+        prisma.purchaseInvoice.count({
+          where: { invoiceDate: { gte: startOfMonth } }
+        }).catch(() => 0)
+      ]);
+    } catch (error) {
+      console.log('Financial tables not available');
+    }
 
     const revenue = Number(salesRevenue._sum?.paidAmount || 0);
     const expenses = Number(purchaseExpenses._sum?.paidAmount || 0);
     const profit = revenue - expenses;
 
-    // Sales Overview
-    const [pendingQuotations, activeOrders, overdueInvoices, customersCount] = await Promise.all([
-      prisma.salesQuotation.count({
-        where: { status: 'pending' }
-      }),
-      
-      prisma.salesOrder.count({
-        where: { status: { in: ['pending', 'confirmed'] } }
-      }),
+    // Sales Overview - with fallbacks if tables don't exist
+    let pendingQuotations = 0, activeOrders = 0, overdueInvoices = 0, customersCount = 0;
+    
+    try {
+      [pendingQuotations, activeOrders, overdueInvoices, customersCount] = await Promise.all([
+        prisma.salesQuotation.count({
+          where: { status: 'pending' }
+        }).catch(() => 0),
+        
+        prisma.salesOrder.count({
+          where: { status: { in: ['pending', 'confirmed'] } }
+        }).catch(() => 0),
 
-      prisma.salesInvoice.count({
-        where: { 
-          paymentStatus: { in: ['pending', 'partial'] },
-          dueDate: { lt: now }
-        }
-      }),
+        prisma.salesInvoice.count({
+          where: { 
+            paymentStatus: { in: ['pending', 'partial'] },
+            dueDate: { lt: now }
+          }
+        }).catch(() => 0),
 
-      prisma.customer.count({
-        where: { isActive: true }
-      })
-    ]);
+        prisma.customer.count({
+          where: { isActive: true }
+        }).catch(() => 0)
+      ]);
+    } catch (error) {
+      console.log('Some sales tables not available');
+    }
 
-    // Procurement Overview
-    const [pendingPOs, pendingGRNs, overduePayments, suppliersCount] = await Promise.all([
-      prisma.purchaseOrder.count({
-        where: { status: { in: ['pending', 'approved'] } }
-      }),
+    // Procurement Overview - with fallbacks if tables don't exist
+    let pendingPOs = 0, pendingGRNs = 0, overduePayments = 0, suppliersCount = 0;
+    
+    try {
+      [pendingPOs, pendingGRNs, overduePayments, suppliersCount] = await Promise.all([
+        prisma.purchaseOrder.count({
+          where: { status: { in: ['pending', 'approved'] } }
+        }).catch(() => 0),
 
-      prisma.goodsReceiptNote.count({
-        where: { status: 'pending' }
-      }),
+        prisma.goodsReceiptNote.count({
+          where: { status: 'pending' }
+        }).catch(() => 0),
 
-      prisma.purchaseInvoice.count({
-        where: {
-          paymentStatus: { in: ['pending', 'partial'] },
-          dueDate: { lt: now }
-        }
-      }),
+        prisma.purchaseInvoice.count({
+          where: {
+            paymentStatus: { in: ['pending', 'partial'] },
+            dueDate: { lt: now }
+          }
+        }).catch(() => 0),
 
-      prisma.supplier.count({
-        where: { isActive: true }
-      })
-    ]);
+        prisma.supplier.count({
+          where: { isActive: true }
+        }).catch(() => 0)
+      ]);
+    } catch (error) {
+      console.log('Some procurement tables not available');
+    }
 
     // Inventory Overview
     const [itemsCount, lowStockCount, expiringSoonCount, todayTransactions] = await Promise.all([
@@ -123,103 +144,144 @@ export async function GET() {
     });
     const inventoryValue = Number(inventoryValueResult._sum?.stockQty || 0);
 
-    // Outstanding balances
-    const [receivables, payables] = await Promise.all([
-      prisma.salesInvoice.aggregate({
-        where: { paymentStatus: { in: ['pending', 'partial'] } },
-        _sum: { balanceAmount: true }
-      }),
-      
-      prisma.purchaseInvoice.aggregate({
-        where: { paymentStatus: { in: ['pending', 'partial'] } },
-        _sum: { balanceAmount: true }
-      })
-    ]);
+    // Outstanding balances - with fallbacks if tables don't exist
+    let receivables: any = { _sum: { balanceAmount: null } };
+    let payables: any = { _sum: { balanceAmount: null } };
+    
+    try {
+      [receivables, payables] = await Promise.all([
+        prisma.salesInvoice.aggregate({
+          where: { paymentStatus: { in: ['pending', 'partial'] } },
+          _sum: { balanceAmount: true }
+        }).catch(() => ({ _sum: { balanceAmount: null } })),
+        
+        prisma.purchaseInvoice.aggregate({
+          where: { paymentStatus: { in: ['pending', 'partial'] } },
+          _sum: { balanceAmount: true }
+        }).catch(() => ({ _sum: { balanceAmount: null } }))
+      ]);
+    } catch (error) {
+      console.log('Invoice tables not available for receivables/payables');
+    }
 
-    // Top customers by revenue (this month)
-    const topCustomers = await prisma.$queryRaw<Array<{
+    // Top customers by revenue (this month) - Optional if tables don't exist
+    let topCustomers: Array<{
       customerId: number;
       customerName: string;
       totalRevenue: number;
       invoiceCount: number;
-    }>>`
-      SELECT 
-        c.id as customerId,
-        c.customerName,
-        COALESCE(SUM(si.totalAmount), 0) as totalRevenue,
-        COUNT(si.id) as invoiceCount
-      FROM Customer c
-      LEFT JOIN SalesInvoice si ON c.id = si.customerId 
-        AND si.invoiceDate >= ${startOfMonth}
-        AND si.status != 'cancelled'
-      WHERE c.isActive = 1
-      GROUP BY c.id, c.customerName
-      ORDER BY totalRevenue DESC
-      LIMIT 5
-    `;
+    }> = [];
+    
+    try {
+      topCustomers = await prisma.$queryRaw<Array<{
+        customerId: number;
+        customerName: string;
+        totalRevenue: number;
+        invoiceCount: number;
+      }>>`
+        SELECT 
+          c.id as customerId,
+          c.customerName,
+          COALESCE(SUM(si.totalAmount), 0) as totalRevenue,
+          COUNT(si.id) as invoiceCount
+        FROM Customer c
+        LEFT JOIN SalesInvoice si ON c.id = si.customerId 
+          AND si.invoiceDate >= ${startOfMonth}
+          AND si.status != 'cancelled'
+        WHERE c.isActive = 1
+        GROUP BY c.id, c.customerName
+        ORDER BY totalRevenue DESC
+        LIMIT 5
+      `;
+    } catch (error) {
+      console.log('Customer/SalesInvoice tables not available for topCustomers query');
+    }
 
-    // Top suppliers by spend (this month)
-    const topSuppliers = await prisma.$queryRaw<Array<{
+    // Top suppliers by spend (this month) - Optional if tables don't exist
+    let topSuppliers: Array<{
       supplierId: number;
       supplierName: string;
       totalSpend: number;
       invoiceCount: number;
-    }>>`
-      SELECT 
-        s.id as supplierId,
-        s.supplierName,
-        COALESCE(SUM(pi.totalAmount), 0) as totalSpend,
-        COUNT(pi.id) as invoiceCount
-      FROM Supplier s
-      LEFT JOIN PurchaseInvoice pi ON s.id = pi.supplierId
-        AND pi.invoiceDate >= ${startOfMonth}
-        AND pi.status != 'cancelled'
-      WHERE s.isActive = 1
-      GROUP BY s.id, s.supplierName
-      ORDER BY totalSpend DESC
-      LIMIT 5
-    `;
+    }> = [];
+    
+    try {
+      topSuppliers = await prisma.$queryRaw<Array<{
+        supplierId: number;
+        supplierName: string;
+        totalSpend: number;
+        invoiceCount: number;
+      }>>`
+        SELECT 
+          s.id as supplierId,
+          s.supplierName,
+          COALESCE(SUM(pi.totalAmount), 0) as totalSpend,
+          COUNT(pi.id) as invoiceCount
+        FROM Supplier s
+        LEFT JOIN PurchaseInvoice pi ON s.id = pi.supplierId
+          AND pi.invoiceDate >= ${startOfMonth}
+          AND pi.status != 'cancelled'
+        WHERE s.isActive = 1
+        GROUP BY s.id, s.supplierName
+        ORDER BY totalSpend DESC
+        LIMIT 5
+      `;
+    } catch (error) {
+      console.log('Supplier/PurchaseInvoice tables not available for topSuppliers query');
+    }
 
-    // Recent activities across all modules
-    const recentActivities = await prisma.$queryRaw<Array<{
+    // Recent activities across all modules - Optional if tables don't exist
+    let recentActivities: Array<{
       type: string;
       description: string;
       amount: number;
       date: Date;
       module: string;
-    }>>`
-      SELECT 'sales_invoice' as type, 
-             CONCAT('Invoice #', invoiceNumber) as description,
-             totalAmount as amount,
-             invoiceDate as date,
-             'Sales' as module
-      FROM SalesInvoice
-      WHERE invoiceDate >= DATE_SUB(NOW(), INTERVAL 7 DAYS)
-      
-      UNION ALL
-      
-      SELECT 'purchase_order' as type,
-             CONCAT('PO #', poNumber) as description,
-             totalAmount as amount,
-             orderDate as date,
-             'Procurement' as module
-      FROM PurchaseOrder
-      WHERE orderDate >= DATE_SUB(NOW(), INTERVAL 7 DAYS)
-      
-      UNION ALL
-      
-      SELECT 'stock_transaction' as type,
-             CONCAT(type, ' - ', i.itemName) as description,
-             0 as amount,
-             transactionDate as date,
-             'Inventory' as module
-      FROM StockTransaction st
-      JOIN Inventory i ON st.itemId = i.id
-      WHERE transactionDate >= DATE_SUB(NOW(), INTERVAL 7 DAYS)
-      
-      ORDER BY date DESC
-      LIMIT 10
-    `;
+    }> = [];
+    
+    try {
+      recentActivities = await prisma.$queryRaw<Array<{
+        type: string;
+        description: string;
+        amount: number;
+        date: Date;
+        module: string;
+      }>>`
+        SELECT 'sales_invoice' as type, 
+               CONCAT('Invoice #', invoiceNumber) as description,
+               totalAmount as amount,
+               invoiceDate as date,
+               'Sales' as module
+        FROM SalesInvoice
+        WHERE invoiceDate >= DATE_SUB(NOW(), INTERVAL 7 DAYS)
+        
+        UNION ALL
+        
+        SELECT 'purchase_order' as type,
+               CONCAT('PO #', poNumber) as description,
+               totalAmount as amount,
+               orderDate as date,
+               'Procurement' as module
+        FROM PurchaseOrder
+        WHERE orderDate >= DATE_SUB(NOW(), INTERVAL 7 DAYS)
+        
+        UNION ALL
+        
+        SELECT 'stock_transaction' as type,
+               CONCAT(type, ' - ', i.itemName) as description,
+               0 as amount,
+               transactionDate as date,
+               'Inventory' as module
+        FROM StockTransaction st
+        JOIN Inventory i ON st.itemId = i.id
+        WHERE transactionDate >= DATE_SUB(NOW(), INTERVAL 7 DAYS)
+        
+        ORDER BY date DESC
+        LIMIT 10
+      `;
+    } catch (error) {
+      console.log('ERP tables not available for recentActivities query');
+    }
 
     return NextResponse.json({
       financial: {
