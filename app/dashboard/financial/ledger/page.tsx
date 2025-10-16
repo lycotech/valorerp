@@ -21,6 +21,12 @@ interface LedgerEntry {
   };
 }
 
+interface BaseCurrency {
+  code: string;
+  symbol: string;
+  name: string;
+}
+
 export default function GeneralLedgerPage() {
   const [accounts, setAccounts] = useState<any[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<number | null>(
@@ -30,9 +36,15 @@ export default function GeneralLedgerPage() {
   const [loading, setLoading] = useState(true);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [baseCurrency, setBaseCurrency] = useState<BaseCurrency>({
+    code: 'USD',
+    symbol: '$',
+    name: 'US Dollar'
+  });
 
   useEffect(() => {
     fetchAccounts();
+    fetchBaseCurrency();
   }, []);
 
   useEffect(() => {
@@ -40,6 +52,25 @@ export default function GeneralLedgerPage() {
       fetchLedgerEntries();
     }
   }, [selectedAccountId, startDate, endDate]);
+
+  const fetchBaseCurrency = async () => {
+    try {
+      const response = await fetch('/api/currencies?isBaseCurrency=true');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.currencies && data.currencies.length > 0) {
+          const base = data.currencies[0];
+          setBaseCurrency({
+            code: base.code,
+            symbol: base.symbol,
+            name: base.name
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching base currency:', error);
+    }
+  };
 
   const fetchAccounts = async () => {
     try {
@@ -168,7 +199,7 @@ export default function GeneralLedgerPage() {
             <div>
               <div className="text-sm opacity-90">Total Debit</div>
               <div className="text-xl font-bold mt-1">
-                ${totalDebit.toLocaleString("en-US", {
+                {baseCurrency.symbol}{totalDebit.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </div>
@@ -176,7 +207,7 @@ export default function GeneralLedgerPage() {
             <div>
               <div className="text-sm opacity-90">Total Credit</div>
               <div className="text-xl font-bold mt-1">
-                ${totalCredit.toLocaleString("en-US", {
+                {baseCurrency.symbol}{totalCredit.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </div>
@@ -184,7 +215,7 @@ export default function GeneralLedgerPage() {
             <div>
               <div className="text-sm opacity-90">Closing Balance</div>
               <div className="text-xl font-bold mt-1">
-                ${closingBalance.toLocaleString("en-US", {
+                {baseCurrency.symbol}{closingBalance.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </div>
@@ -272,18 +303,18 @@ export default function GeneralLedgerPage() {
                   <td colSpan={3} className="px-6 py-4 text-sm font-bold">
                     TOTALS
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-bold font-mono">
-                    ${totalDebit.toLocaleString("en-US", {
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-mono font-bold">
+                    {baseCurrency.symbol}{totalDebit.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-bold font-mono">
-                    ${totalCredit.toLocaleString("en-US", {
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-mono font-bold">
+                    {baseCurrency.symbol}{totalCredit.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-bold font-mono">
-                    ${closingBalance.toLocaleString("en-US", {
+                  <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-mono font-bold">
+                    {baseCurrency.symbol}{closingBalance.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </td>

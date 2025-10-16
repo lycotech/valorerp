@@ -6,7 +6,7 @@ import { DocumentStatus } from '@prisma/client';
 // GET /api/procurement/orders/[id] - Get purchase order details
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -14,7 +14,8 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const orderId = parseInt(params.id);
+    const resolvedParams = await params;
+    const orderId = parseInt(resolvedParams.id);
 
     const order = await prisma.purchaseOrder.findUnique({
       where: { id: orderId },
@@ -128,7 +129,7 @@ export async function GET(
 // PATCH /api/procurement/orders/[id] - Update purchase order
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -136,7 +137,8 @@ export async function PATCH(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const orderId = parseInt(params.id);
+    const resolvedParams = await params;
+    const orderId = parseInt(resolvedParams.id);
     const data = await request.json();
 
     // Check if order exists and is editable
@@ -258,7 +260,7 @@ export async function PATCH(
 // DELETE /api/procurement/orders/[id] - Delete purchase order
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -266,7 +268,8 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const orderId = parseInt(params.id);
+    const resolvedParams = await params;
+    const orderId = parseInt(resolvedParams.id);
 
     // Check if order exists and can be deleted
     const existingOrder = await prisma.purchaseOrder.findUnique({

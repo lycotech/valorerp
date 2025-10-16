@@ -13,16 +13,47 @@ interface TrialBalanceItem {
   credit: number;
 }
 
+interface BaseCurrency {
+  code: string;
+  symbol: string;
+  name: string;
+}
+
 export default function TrialBalancePage() {
   const [data, setData] = useState<TrialBalanceItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [asOfDate, setAsOfDate] = useState(
     new Date().toISOString().split("T")[0]
   );
+  const [baseCurrency, setBaseCurrency] = useState<BaseCurrency>({
+    code: 'USD',
+    symbol: '$',
+    name: 'US Dollar'
+  });
 
   useEffect(() => {
     fetchTrialBalance();
+    fetchBaseCurrency();
   }, [asOfDate]);
+
+  const fetchBaseCurrency = async () => {
+    try {
+      const response = await fetch('/api/currencies?isBaseCurrency=true');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.currencies && data.currencies.length > 0) {
+          const base = data.currencies[0];
+          setBaseCurrency({
+            code: base.code,
+            symbol: base.symbol,
+            name: base.name
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching base currency:', error);
+    }
+  };
 
   const fetchTrialBalance = async () => {
     try {
@@ -99,7 +130,7 @@ export default function TrialBalancePage() {
             ⚠️ Trial Balance Not Balanced
           </h3>
           <p className="text-sm text-red-800 mt-1">
-            Total debits and credits do not match. Difference: $
+            Total debits and credits do not match. Difference: {baseCurrency.symbol}
             {Math.abs(totalDebit - totalCredit).toLocaleString("en-US", {
               minimumFractionDigits: 2,
             })}
@@ -167,14 +198,14 @@ export default function TrialBalancePage() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900 font-mono">
                       {item.debit > 0
-                        ? `$${item.debit.toLocaleString("en-US", {
+                        ? `${baseCurrency.symbol}${item.debit.toLocaleString("en-US", {
                             minimumFractionDigits: 2,
                           })}`
                         : "-"}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900 font-mono">
                       {item.credit > 0
-                        ? `$${item.credit.toLocaleString("en-US", {
+                        ? `${baseCurrency.symbol}${item.credit.toLocaleString("en-US", {
                             minimumFractionDigits: 2,
                           })}`
                         : "-"}
@@ -189,12 +220,12 @@ export default function TrialBalancePage() {
                   TOTAL
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-mono">
-                  ${totalDebit.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{totalDebit.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-right font-mono">
-                  ${totalCredit.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{totalCredit.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </td>
@@ -208,7 +239,7 @@ export default function TrialBalancePage() {
                     <span className="text-green-700">✓ Balanced</span>
                   ) : (
                     <span className="text-red-700">
-                      ✗ Out of Balance by $
+                      ✗ Out of Balance by {baseCurrency.symbol}
                       {Math.abs(totalDebit - totalCredit).toLocaleString(
                         "en-US",
                         { minimumFractionDigits: 2 }

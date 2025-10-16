@@ -61,16 +61,47 @@ interface BalanceSheetData {
   };
 }
 
+interface BaseCurrency {
+  code: string;
+  symbol: string;
+  name: string;
+}
+
 export default function BalanceSheetPage() {
   const [data, setData] = useState<BalanceSheetData | null>(null);
   const [loading, setLoading] = useState(true);
   const [asOfDate, setAsOfDate] = useState(
     new Date().toISOString().split("T")[0]
   );
+  const [baseCurrency, setBaseCurrency] = useState<BaseCurrency>({
+    code: 'USD',
+    symbol: '$',
+    name: 'US Dollar'
+  });
 
   useEffect(() => {
     fetchBalanceSheet();
+    fetchBaseCurrency();
   }, [asOfDate]);
+
+  const fetchBaseCurrency = async () => {
+    try {
+      const response = await fetch('/api/currencies?isBaseCurrency=true');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.currencies && data.currencies.length > 0) {
+          const base = data.currencies[0];
+          setBaseCurrency({
+            code: base.code,
+            symbol: base.symbol,
+            name: base.name
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching base currency:', error);
+    }
+  };
 
   const fetchBalanceSheet = async () => {
     try {
@@ -182,7 +213,7 @@ export default function BalanceSheetPage() {
                 >
                   <span>{item.accountName}</span>
                   <span className="font-mono">
-                    ${item.balance.toLocaleString("en-US", {
+                    {baseCurrency.symbol}{item.balance.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </span>
@@ -191,7 +222,7 @@ export default function BalanceSheetPage() {
               <div className="flex justify-between py-2 border-t font-medium ml-4 mt-2">
                 <span>Total Current Assets</span>
                 <span className="font-mono">
-                  ${totalCurrentAssets.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{totalCurrentAssets.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </span>
@@ -210,7 +241,7 @@ export default function BalanceSheetPage() {
                 >
                   <span>{item.accountName}</span>
                   <span className="font-mono">
-                    ${item.balance.toLocaleString("en-US", {
+                    {baseCurrency.symbol}{item.balance.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </span>
@@ -219,7 +250,7 @@ export default function BalanceSheetPage() {
               <div className="flex justify-between py-2 border-t font-medium ml-4 mt-2">
                 <span>Total Fixed Assets</span>
                 <span className="font-mono">
-                  ${totalFixedAssets.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{totalFixedAssets.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </span>
@@ -229,7 +260,7 @@ export default function BalanceSheetPage() {
             <div className="flex justify-between py-3 border-t-2 border-gray-900 font-bold text-lg">
               <span>TOTAL ASSETS</span>
               <span className="font-mono">
-                ${totalAssets.toLocaleString("en-US", {
+                {baseCurrency.symbol}{totalAssets.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </span>
@@ -254,7 +285,7 @@ export default function BalanceSheetPage() {
                 >
                   <span>{item.accountName}</span>
                   <span className="font-mono">
-                    ${item.balance.toLocaleString("en-US", {
+                    {baseCurrency.symbol}{item.balance.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </span>
@@ -263,7 +294,7 @@ export default function BalanceSheetPage() {
               <div className="flex justify-between py-2 border-t font-medium ml-4 mt-2">
                 <span>Total Current Liabilities</span>
                 <span className="font-mono">
-                  ${totalCurrentLiabilities.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{totalCurrentLiabilities.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </span>
@@ -282,7 +313,7 @@ export default function BalanceSheetPage() {
                 >
                   <span>{item.accountName}</span>
                   <span className="font-mono">
-                    ${item.balance.toLocaleString("en-US", {
+                    {baseCurrency.symbol}{item.balance.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </span>
@@ -291,7 +322,7 @@ export default function BalanceSheetPage() {
               <div className="flex justify-between py-2 border-t font-medium ml-4 mt-2">
                 <span>Total Long-Term Liabilities</span>
                 <span className="font-mono">
-                  ${totalLongTermLiabilities.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{totalLongTermLiabilities.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </span>
@@ -301,7 +332,7 @@ export default function BalanceSheetPage() {
             <div className="flex justify-between py-2 border-t font-bold ml-4">
               <span>TOTAL LIABILITIES</span>
               <span className="font-mono">
-                ${totalLiabilities.toLocaleString("en-US", {
+                {baseCurrency.symbol}{totalLiabilities.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </span>
@@ -321,7 +352,7 @@ export default function BalanceSheetPage() {
                 >
                   <span>{item.accountName}</span>
                   <span className="font-mono">
-                    ${item.balance.toLocaleString("en-US", {
+                    {baseCurrency.symbol}{item.balance.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </span>
@@ -336,7 +367,7 @@ export default function BalanceSheetPage() {
                 >
                   <span>{item.accountName}</span>
                   <span className="font-mono">
-                    ${item.balance.toLocaleString("en-US", {
+                    {baseCurrency.symbol}{item.balance.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </span>
@@ -348,7 +379,7 @@ export default function BalanceSheetPage() {
                 <div className="flex justify-between py-1 text-sm ml-4">
                   <span>{data.equity.netIncome.description}</span>
                   <span className="font-mono">
-                    ${data.equity.netIncome.amount.toLocaleString("en-US", {
+                    {baseCurrency.symbol}{data.equity.netIncome.amount.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </span>
@@ -358,7 +389,7 @@ export default function BalanceSheetPage() {
               <div className="flex justify-between py-2 border-t font-bold ml-4 mt-2">
                 <span>TOTAL EQUITY</span>
                 <span className="font-mono">
-                  ${totalEquity.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{totalEquity.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </span>
@@ -368,7 +399,7 @@ export default function BalanceSheetPage() {
             <div className="flex justify-between py-3 border-t-2 border-gray-900 font-bold text-lg">
               <span>TOTAL LIABILITIES AND EQUITY</span>
               <span className="font-mono">
-                ${totalLiabilitiesAndEquity.toLocaleString("en-US", {
+                {baseCurrency.symbol}{totalLiabilitiesAndEquity.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </span>

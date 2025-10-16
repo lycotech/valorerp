@@ -37,26 +37,33 @@ export default async function DashboardPage() {
   } : { code: 'USD', symbol: '$', name: 'US Dollar' };
 
   return (
-    <div className="space-y-8 p-6">
+    <div className="space-y-6">
+      {/* Breadcrumb */}
+      <nav className="flex text-sm text-gray-500">
+        <span className="text-blue-600 font-medium">Dashboard</span>
+        <span className="mx-2">›</span>
+        <span className="text-gray-900 font-medium">Analytics</span>
+      </nav>
+
       {/* Header Section */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
         <div>
-          <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-            ValorERP Dashboard
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-white">
+            Analytics
           </h1>
-          <p className="text-gray-600 dark:text-gray-400 mt-2">
+          <p className="text-gray-600 dark:text-gray-400 mt-1">
             Welcome back, {session.user.username} • Comprehensive business overview
           </p>
         </div>
         <div className="flex items-center gap-3">
           <Link href="/dashboard/sales/invoices/new">
-            <button className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2 shadow-lg shadow-blue-500/30">
+            <button className="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center gap-2">
               <FileText className="h-4 w-4" />
               New Invoice
             </button>
           </Link>
           <Link href="/dashboard/procurement/orders/new">
-            <button className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors flex items-center gap-2 shadow-lg shadow-indigo-500/30">
+            <button className="px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition-colors flex items-center gap-2">
               <ShoppingCart className="h-4 w-4" />
               New Purchase
             </button>
@@ -268,37 +275,34 @@ function FinancialCard({
   color: string;
   isPercentage?: boolean;
 }) {
-  const colorClasses: Record<string, string> = {
-    emerald: "from-emerald-500 to-green-600",
-    rose: "from-rose-500 to-red-600",
-    blue: "from-blue-500 to-indigo-600",
-    red: "from-red-500 to-rose-600",
-    violet: "from-violet-500 to-purple-600",
-    sky: "from-sky-500 to-blue-500",
-    amber: "from-amber-500 to-orange-600"
+  const colorClasses: Record<string, { bg: string, text: string, icon: string }> = {
+    emerald: { bg: "bg-gradient-to-br from-green-400 to-emerald-500", text: "text-white", icon: "text-white/80" },
+    rose: { bg: "bg-gradient-to-br from-orange-400 to-pink-500", text: "text-white", icon: "text-white/80" },
+    blue: { bg: "bg-gradient-to-br from-blue-400 to-blue-600", text: "text-white", icon: "text-white/80" },
+    red: { bg: "bg-gradient-to-br from-red-400 to-red-600", text: "text-white", icon: "text-white/80" },
+    violet: { bg: "bg-gradient-to-br from-purple-400 to-violet-500", text: "text-white", icon: "text-white/80" },
+    sky: { bg: "bg-gradient-to-br from-cyan-400 to-blue-500", text: "text-white", icon: "text-white/80" },
+    amber: { bg: "bg-gradient-to-br from-yellow-400 to-orange-500", text: "text-white", icon: "text-white/80" }
   };
 
-  const trendIcons = {
-    up: <TrendingUp className="h-4 w-4 text-emerald-500" />,
-    down: <TrendingDown className="h-4 w-4 text-rose-500" />,
-    neutral: null
-  };
+  const currentColor = colorClasses[color] || colorClasses.blue;
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-medium text-gray-600 dark:text-gray-400">{label}</span>
-        <div className={`p-2 bg-gradient-to-br ${colorClasses[color]} rounded-lg text-white shadow-md`}>
-          {icon}
-        </div>
-      </div>
-      <div className="flex items-end justify-between">
-        <div>
-          <div className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {!isPercentage && currency}{typeof value === 'number' && !isPercentage ? value.toLocaleString() : value}
+    <div className={`${currentColor.bg} rounded-lg p-6 shadow-sm hover:shadow-md transition-shadow`}>
+      <div className="flex items-center justify-between mb-4">
+        <div className={`p-2 bg-white/20 rounded-lg backdrop-blur-sm`}>
+          <div className={currentColor.icon}>
+            {icon}
           </div>
         </div>
-        {trendIcons[trend]}
+      </div>
+      <div>
+        <div className={`text-2xl font-bold ${currentColor.text} mb-1`}>
+          {!isPercentage && currency}{typeof value === 'number' && !isPercentage ? value.toLocaleString() : value}
+        </div>
+        <div className={`text-sm ${currentColor.text} opacity-90`}>
+          {label}
+        </div>
       </div>
     </div>
   );
@@ -316,20 +320,22 @@ function ModuleCard({
   children: React.ReactNode 
 }) {
   const colorClasses: Record<string, string> = {
-    blue: "from-blue-500 to-indigo-600",
-    indigo: "from-indigo-500 to-purple-600",
-    emerald: "from-emerald-500 to-green-600"
+    blue: "text-blue-600",
+    indigo: "text-indigo-600",
+    emerald: "text-emerald-600"
   };
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-lg overflow-hidden">
-      <div className={`bg-gradient-to-r ${colorClasses[color]} p-4 text-white`}>
+    <div className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+      <div className="p-6 border-b border-gray-200 dark:border-gray-700">
         <div className="flex items-center gap-3">
-          {icon}
-          <h3 className="text-lg font-semibold">{title}</h3>
+          <div className={colorClasses[color]}>
+            {icon}
+          </div>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h3>
         </div>
       </div>
-      <div className="p-4 space-y-3">
+      <div className="p-6 space-y-3">
         {children}
       </div>
     </div>

@@ -51,6 +51,12 @@ interface IncomeStatementData {
   };
 }
 
+interface BaseCurrency {
+  code: string;
+  symbol: string;
+  name: string;
+}
+
 export default function IncomeStatementPage() {
   const [data, setData] = useState<IncomeStatementData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -60,10 +66,35 @@ export default function IncomeStatementPage() {
   const [endDate, setEndDate] = useState(
     new Date().toISOString().split("T")[0]
   );
+  const [baseCurrency, setBaseCurrency] = useState<BaseCurrency>({
+    code: 'USD',
+    symbol: '$',
+    name: 'US Dollar'
+  });
 
   useEffect(() => {
     fetchIncomeStatement();
+    fetchBaseCurrency();
   }, [startDate, endDate]);
+
+  const fetchBaseCurrency = async () => {
+    try {
+      const response = await fetch('/api/currencies?isBaseCurrency=true');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.currencies && data.currencies.length > 0) {
+          const base = data.currencies[0];
+          setBaseCurrency({
+            code: base.code,
+            symbol: base.symbol,
+            name: base.name
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching base currency:', error);
+    }
+  };
 
   const fetchIncomeStatement = async () => {
     try {
@@ -154,7 +185,7 @@ export default function IncomeStatementPage() {
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <div className="text-sm text-gray-600">Total Revenue</div>
           <div className="text-2xl font-bold mt-1">
-            ${totalRevenue.toLocaleString("en-US", {
+            {baseCurrency.symbol}{totalRevenue.toLocaleString("en-US", {
               minimumFractionDigits: 0,
             })}
           </div>
@@ -162,7 +193,7 @@ export default function IncomeStatementPage() {
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <div className="text-sm text-gray-600">Gross Profit</div>
           <div className="text-2xl font-bold mt-1">
-            ${grossProfit.toLocaleString("en-US", {
+            {baseCurrency.symbol}{grossProfit.toLocaleString("en-US", {
               minimumFractionDigits: 0,
             })}
           </div>
@@ -173,7 +204,7 @@ export default function IncomeStatementPage() {
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <div className="text-sm text-gray-600">Operating Profit</div>
           <div className="text-2xl font-bold mt-1">
-            ${operatingProfit.toLocaleString("en-US", {
+            {baseCurrency.symbol}{operatingProfit.toLocaleString("en-US", {
               minimumFractionDigits: 0,
             })}
           </div>
@@ -184,7 +215,7 @@ export default function IncomeStatementPage() {
         <div className={`bg-white p-4 rounded-lg border shadow-sm ${netIncome >= 0 ? 'border-l-4 border-l-green-500' : 'border-l-4 border-l-red-500'}`}>
           <div className="text-sm text-gray-600">Net Income</div>
           <div className={`text-2xl font-bold mt-1 ${netIncome >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            ${netIncome.toLocaleString("en-US", {
+            {baseCurrency.symbol}{netIncome.toLocaleString("en-US", {
               minimumFractionDigits: 0,
             })}
           </div>
@@ -227,7 +258,7 @@ export default function IncomeStatementPage() {
               >
                 <span>{item.accountName}</span>
                 <span className="font-mono">
-                  ${item.amount.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{item.amount.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </span>
@@ -236,7 +267,7 @@ export default function IncomeStatementPage() {
             <div className="flex justify-between py-2 border-t font-bold mt-2">
               <span>Total Revenue</span>
               <span className="font-mono">
-                ${totalRevenue.toLocaleString("en-US", {
+                {baseCurrency.symbol}{totalRevenue.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </span>
@@ -255,7 +286,7 @@ export default function IncomeStatementPage() {
               >
                 <span>{item.accountName}</span>
                 <span className="font-mono">
-                  ${item.amount.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{item.amount.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </span>
@@ -264,7 +295,7 @@ export default function IncomeStatementPage() {
             <div className="flex justify-between py-2 border-t font-bold mt-2">
               <span>Total Cost of Goods Sold</span>
               <span className="font-mono">
-                ${totalCOGS.toLocaleString("en-US", {
+                {baseCurrency.symbol}{totalCOGS.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </span>
@@ -275,7 +306,7 @@ export default function IncomeStatementPage() {
           <div className="flex justify-between py-3 border-t-2 border-gray-900 font-bold text-lg bg-green-50 px-4 -mx-6">
             <span>GROSS PROFIT</span>
             <span className="font-mono">
-              ${grossProfit.toLocaleString("en-US", {
+              {baseCurrency.symbol}{grossProfit.toLocaleString("en-US", {
                 minimumFractionDigits: 2,
               })}
             </span>
@@ -295,7 +326,7 @@ export default function IncomeStatementPage() {
               >
                 <span>{item.accountName}</span>
                 <span className="font-mono">
-                  ${item.amount.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{item.amount.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </span>
@@ -310,7 +341,7 @@ export default function IncomeStatementPage() {
               >
                 <span>{item.accountName}</span>
                 <span className="font-mono">
-                  ${item.amount.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{item.amount.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </span>
@@ -325,7 +356,7 @@ export default function IncomeStatementPage() {
               >
                 <span>{item.accountName}</span>
                 <span className="font-mono">
-                  ${item.amount.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{item.amount.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </span>
@@ -335,7 +366,7 @@ export default function IncomeStatementPage() {
             <div className="flex justify-between py-2 border-t font-bold mt-2">
               <span>Total Operating Expenses</span>
               <span className="font-mono">
-                ${totalExpenses.toLocaleString("en-US", {
+                {baseCurrency.symbol}{totalExpenses.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </span>
@@ -346,7 +377,7 @@ export default function IncomeStatementPage() {
           <div className="flex justify-between py-3 border-t-2 font-bold text-lg bg-blue-50 px-4 -mx-6">
             <span>OPERATING PROFIT</span>
             <span className="font-mono">
-              ${operatingProfit.toLocaleString("en-US", {
+              {baseCurrency.symbol}{operatingProfit.toLocaleString("en-US", {
                 minimumFractionDigits: 2,
               })}
             </span>

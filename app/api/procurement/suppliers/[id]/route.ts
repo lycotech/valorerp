@@ -10,7 +10,7 @@ import { getSession } from '@/lib/auth';
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -18,7 +18,9 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const supplierId = parseInt(params.id);
+    const resolvedParams = await params;
+
+    const supplierId = parseInt(resolvedParams.id);
 
     const supplier = await prisma.supplier.findUnique({
       where: { id: supplierId },
@@ -77,7 +79,7 @@ export async function GET(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -85,7 +87,8 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const supplierId = parseInt(params.id);
+    const resolvedParams = await params;
+    const supplierId = parseInt(resolvedParams.id);
     const body = await request.json();
 
     const {

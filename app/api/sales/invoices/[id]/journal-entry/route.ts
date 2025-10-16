@@ -10,10 +10,11 @@ const prisma = new PrismaClient();
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const invoiceId = parseInt(params.id);
+    const resolvedParams = await params;
+    const invoiceId = parseInt(resolvedParams.id);
 
     // Find invoice first
     const invoice = await prisma.salesInvoice.findUnique({

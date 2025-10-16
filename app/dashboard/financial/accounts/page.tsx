@@ -19,16 +19,47 @@ interface Account {
   description?: string;
 }
 
+interface BaseCurrency {
+  code: string;
+  symbol: string;
+  name: string;
+}
+
 export default function ChartOfAccountsPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
+  const [baseCurrency, setBaseCurrency] = useState<BaseCurrency>({
+    code: 'USD',
+    symbol: '$',
+    name: 'US Dollar'
+  });
 
   useEffect(() => {
     fetchAccounts();
+    fetchBaseCurrency();
   }, []);
+
+  const fetchBaseCurrency = async () => {
+    try {
+      const response = await fetch('/api/currencies?isBaseCurrency=true');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.currencies && data.currencies.length > 0) {
+          const base = data.currencies[0];
+          setBaseCurrency({
+            code: base.code,
+            symbol: base.symbol,
+            name: base.name
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching base currency:', error);
+    }
+  };
 
   const fetchAccounts = async () => {
     try {
@@ -50,6 +81,78 @@ export default function ChartOfAccountsPage() {
       account.accountName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       account.accountCode.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const handleAccountSave = async (accountData: any) => {
+    try {
+      const url = selectedAccount 
+        ? `/api/financial/accounts/${selectedAccount.id}`
+        : '/api/financial/accounts';
+      
+      const method = selectedAccount ? 'PATCH' : 'POST';
+      
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(accountData),
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        
+        if (selectedAccount) {
+          // Update existing account
+          setAccounts(accounts.map(acc => 
+            acc.id === selectedAccount.id 
+              ? { ...acc, ...accountData, id: selectedAccount.id }
+              : acc
+          ));
+        } else {
+          // Add new account
+          setAccounts([...accounts, result.account]);
+        }
+        
+        setShowForm(false);
+        setSelectedAccount(null);
+        
+        // Show success message (you can implement a toast notification here)
+        console.log(selectedAccount ? 'Account updated successfully' : 'Account created successfully');
+      } else {
+        const error = await response.json();
+        console.error('Error saving account:', error.error);
+        // Handle error (show toast notification)
+        alert(error.error || 'Failed to save account');
+      }
+    } catch (error) {
+      console.error('Error saving account:', error);
+      alert('Failed to save account. Please try again.');
+    }
+  };
+
+  const handleAccountDelete = async (account: Account) => {
+    if (!confirm(`Are you sure you want to delete the account "${account.accountName}"? This action cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/financial/accounts/${account.id}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        setAccounts(accounts.filter(acc => acc.id !== account.id));
+        console.log('Account deleted successfully');
+      } else {
+        const error = await response.json();
+        console.error('Error deleting account:', error.error);
+        alert(error.error || 'Failed to delete account');
+      }
+    } catch (error) {
+      console.error('Error deleting account:', error);
+      alert('Failed to delete account. Please try again.');
+    }
+  };
 
   const getAccountTypeColor = (type: string) => {
     const colors: Record<string, string> = {
@@ -74,11 +177,20 @@ export default function ChartOfAccountsPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-6">
+      {/* Breadcrumb */}
+      <nav className="flex text-sm text-gray-500">
+        <a href="/dashboard" className="hover:text-gray-700">ValorERP</a>
+        <span className="mx-2">›</span>
+        <a href="/dashboard/financial" className="hover:text-gray-700">Financial</a>
+        <span className="mx-2">›</span>
+        <span className="text-gray-900 font-medium">Chart of Accounts</span>
+      </nav>
+
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Chart of Accounts</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Chart of Accounts</h1>
           <p className="text-gray-600 mt-1">Manage your account hierarchy</p>
         </div>
         <Button
@@ -108,23 +220,25 @@ export default function ChartOfAccountsPage() {
       </div>
 
       {/* Account Statistics */}
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        {["ASSET", "LIABILITY", "EQUITY", "REVENUE", "EXPENSE", "COGS"].map(
-          (type) => {
-            const count = accounts.filter(
-              (a) => a.accountType.toUpperCase() === type
-            ).length;
-            return (
-              <div
-                key={type}
-                className="bg-white p-4 rounded-lg border shadow-sm"
-              >
-                <div className="text-sm text-gray-600 capitalize">{type.toLowerCase()}</div>
-                <div className="text-2xl font-bold mt-1">{count}</div>
-              </div>
-            );
-          }
-        )}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+        {[
+          { type: "ASSET", color: "bg-gradient-to-br from-blue-400 to-blue-600" },
+          { type: "LIABILITY", color: "bg-gradient-to-br from-red-400 to-red-600" },
+          { type: "EQUITY", color: "bg-gradient-to-br from-purple-400 to-purple-600" },
+          { type: "REVENUE", color: "bg-gradient-to-br from-green-400 to-green-600" },
+          { type: "EXPENSE", color: "bg-gradient-to-br from-orange-400 to-orange-600" },
+          { type: "COGS", color: "bg-gradient-to-br from-yellow-400 to-yellow-600" }
+        ].map(({ type, color }) => {
+          const count = accounts.filter(
+            (a) => a.accountType.toUpperCase() === type
+          ).length;
+          return (
+            <div key={type} className={`${color} rounded-lg p-4 text-white shadow-sm`}>
+              <div className="text-sm opacity-90 capitalize">{type.toLowerCase()}</div>
+              <div className="text-2xl font-bold mt-1">{count}</div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Accounts Table */}
@@ -181,7 +295,7 @@ export default function ChartOfAccountsPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-right text-gray-900 font-mono">
-                      ${(account.currentBalance || 0).toLocaleString("en-US", {
+                      {baseCurrency.symbol}{(parseFloat(account.currentBalance?.toString() || '0')).toLocaleString("en-US", {
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
                       })}
@@ -213,6 +327,7 @@ export default function ChartOfAccountsPage() {
                           variant="ghost"
                           size="sm"
                           className="text-red-600 hover:text-red-700"
+                          onClick={() => handleAccountDelete(account)}
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -250,9 +365,9 @@ export default function ChartOfAccountsPage() {
               Total Balance
             </div>
             <div className="text-2xl font-bold text-blue-900">
-              $
+              {baseCurrency.symbol}
               {accounts
-                .reduce((sum, a) => sum + (a.currentBalance || 0), 0)
+                .reduce((sum, a) => sum + parseFloat(a.currentBalance?.toString() || '0'), 0)
                 .toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
@@ -274,6 +389,291 @@ export default function ChartOfAccountsPage() {
           sales invoices, purchase invoices, and journal entries.
         </p>
       </div>
+
+      {/* Account Form Modal */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-semibold text-gray-900">
+                  {selectedAccount ? "Edit Account" : "Add New Account"}
+                </h2>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-gray-400 hover:text-gray-600 h-8 w-8 p-0"
+                  onClick={() => {
+                    setShowForm(false);
+                    setSelectedAccount(null);
+                  }}
+                >
+                  ×
+                </Button>
+              </div>
+              <AccountForm
+                account={selectedAccount}
+                accounts={accounts}
+                baseCurrency={baseCurrency}
+                onSave={handleAccountSave}
+                onCancel={() => {
+                  setShowForm(false);
+                  setSelectedAccount(null);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
+  );
+}
+
+// Account Form Component
+interface AccountFormProps {
+  account: Account | null;
+  accounts: Account[];
+  baseCurrency: BaseCurrency;
+  onSave: (accountData: any) => void;
+  onCancel: () => void;
+}
+
+function AccountForm({ account, accounts, baseCurrency, onSave, onCancel }: AccountFormProps) {
+  const [formData, setFormData] = useState({
+    accountCode: account?.accountCode || "",
+    accountName: account?.accountName || "",
+    accountType: account?.accountType || "ASSET",
+    accountSubType: account?.accountSubType || "",
+    parentAccountId: account?.parentAccountId?.toString() || "",
+    description: account?.description || "",
+    openingBalance: account?.openingBalance?.toString() || "0",
+    isActive: account?.isActive ?? true,
+  });
+  
+  const [saving, setSaving] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const accountTypes = [
+    { value: "ASSET", label: "Asset" },
+    { value: "LIABILITY", label: "Liability" },
+    { value: "EQUITY", label: "Equity" },
+    { value: "REVENUE", label: "Revenue" },
+    { value: "EXPENSE", label: "Expense" },
+    { value: "COGS", label: "Cost of Goods Sold" },
+  ];
+
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+
+    if (!formData.accountCode.trim()) {
+      newErrors.accountCode = "Account code is required";
+    }
+
+    if (!formData.accountName.trim()) {
+      newErrors.accountName = "Account name is required";
+    }
+
+    if (!formData.accountType) {
+      newErrors.accountType = "Account type is required";
+    }
+
+    // Check for duplicate account code (excluding current account if editing)
+    const existingAccount = accounts.find(
+      (acc) => 
+        acc.accountCode.toLowerCase() === formData.accountCode.toLowerCase() &&
+        acc.id !== account?.id
+    );
+    if (existingAccount) {
+      newErrors.accountCode = "Account code already exists";
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!validateForm()) {
+      return;
+    }
+
+    setSaving(true);
+    
+    try {
+      const accountData = {
+        accountCode: formData.accountCode.trim(),
+        accountName: formData.accountName.trim(),
+        accountType: formData.accountType,
+        accountSubType: formData.accountSubType.trim() || null,
+        parentAccountId: formData.parentAccountId ? parseInt(formData.parentAccountId) : null,
+        description: formData.description.trim() || null,
+        openingBalance: parseFloat(formData.openingBalance) || 0,
+        isActive: formData.isActive,
+      };
+
+      await onSave(accountData);
+    } catch (error) {
+      console.error("Error saving account:", error);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Filter parent accounts - only same type, excluding current account and its children
+  const availableParentAccounts = accounts.filter((acc) => {
+    if (acc.accountType !== formData.accountType) return false;
+    if (account && acc.id === account.id) return false;
+    // TODO: Add logic to exclude children of current account
+    return true;
+  });
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      {/* Account Code */}
+      <div>
+        <Label htmlFor="accountCode">Account Code *</Label>
+        <Input
+          id="accountCode"
+          type="text"
+          value={formData.accountCode}
+          onChange={(e) => setFormData({ ...formData, accountCode: e.target.value })}
+          placeholder="e.g., 1000, 2000, 3000"
+          className={errors.accountCode ? "border-red-500" : ""}
+        />
+        {errors.accountCode && (
+          <p className="text-sm text-red-500 mt-1">{errors.accountCode}</p>
+        )}
+      </div>
+
+      {/* Account Name */}
+      <div>
+        <Label htmlFor="accountName">Account Name *</Label>
+        <Input
+          id="accountName"
+          type="text"
+          value={formData.accountName}
+          onChange={(e) => setFormData({ ...formData, accountName: e.target.value })}
+          placeholder="e.g., Cash, Accounts Receivable"
+          className={errors.accountName ? "border-red-500" : ""}
+        />
+        {errors.accountName && (
+          <p className="text-sm text-red-500 mt-1">{errors.accountName}</p>
+        )}
+      </div>
+
+      {/* Account Type */}
+      <div>
+        <Label htmlFor="accountType">Account Type *</Label>
+        <select
+          id="accountType"
+          value={formData.accountType}
+          onChange={(e) => setFormData({ ...formData, accountType: e.target.value, parentAccountId: "" })}
+          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        >
+          {accountTypes.map((type) => (
+            <option key={type.value} value={type.value}>
+              {type.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Parent Account */}
+      <div>
+        <Label htmlFor="parentAccountId">Parent Account (Optional)</Label>
+        <select
+          id="parentAccountId"
+          value={formData.parentAccountId}
+          onChange={(e) => setFormData({ ...formData, parentAccountId: e.target.value })}
+          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        >
+          <option value="">-- No Parent (Root Account) --</option>
+          {availableParentAccounts.map((acc) => (
+            <option key={acc.id} value={acc.id.toString()}>
+              {acc.accountCode} - {acc.accountName}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Account Sub Type */}
+      <div>
+        <Label htmlFor="accountSubType">Account Sub Type (Optional)</Label>
+        <Input
+          id="accountSubType"
+          type="text"
+          value={formData.accountSubType}
+          onChange={(e) => setFormData({ ...formData, accountSubType: e.target.value })}
+          placeholder="e.g., Current Asset, Fixed Asset"
+        />
+      </div>
+
+      {/* Opening Balance */}
+      <div>
+        <Label htmlFor="openingBalance">Opening Balance ({baseCurrency.symbol})</Label>
+        <Input
+          id="openingBalance"
+          type="number"
+          step="0.01"
+          value={formData.openingBalance}
+          onChange={(e) => setFormData({ ...formData, openingBalance: e.target.value })}
+          placeholder="0.00"
+        />
+      </div>
+
+      {/* Description */}
+      <div>
+        <Label htmlFor="description">Description (Optional)</Label>
+        <textarea
+          id="description"
+          value={formData.description}
+          onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+          placeholder="Additional notes about this account"
+          rows={3}
+          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        />
+      </div>
+
+      {/* Active Status */}
+      <div className="flex items-center space-x-2">
+        <input
+          id="isActive"
+          type="checkbox"
+          checked={formData.isActive}
+          onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+        />
+        <Label htmlFor="isActive">Account is active</Label>
+      </div>
+
+      {/* Form Actions */}
+      <div className="flex items-center justify-end space-x-3 pt-4 border-t">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={onCancel}
+          disabled={saving}
+        >
+          Cancel
+        </Button>
+        <Button
+          type="submit"
+          disabled={saving}
+          className="px-6"
+        >
+          {saving ? (
+            <>
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2" />
+              Saving...
+            </>
+          ) : (
+            <>
+              {account ? "Update Account" : "Create Account"}
+            </>
+          )}
+        </Button>
+      </div>
+    </form>
   );
 }

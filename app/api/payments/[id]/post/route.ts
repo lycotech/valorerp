@@ -10,7 +10,7 @@ import { createCustomerPaymentJournalEntry } from '@/lib/financial-integration';
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -18,7 +18,8 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const paymentId = parseInt(params.id);
+    const resolvedParams = await params;
+    const paymentId = parseInt(resolvedParams.id);
 
     // Get payment details
     const payment = await prisma.customerPayment.findUnique({

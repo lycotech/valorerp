@@ -77,15 +77,9 @@ export function DashboardChrome({ children, user }: { children: React.ReactNode;
   }
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-gray-50 via-blue-50/30 to-indigo-50/50 dark:from-gray-900 dark:via-blue-950/50 dark:to-indigo-950/30">
-      {/* Background decoration */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 -right-40 w-80 h-80 bg-gradient-to-br from-blue-400/10 to-purple-400/10 rounded-full blur-3xl"></div>
-        <div className="absolute bottom-0 -left-40 w-80 h-80 bg-gradient-to-br from-indigo-400/10 to-cyan-400/10 rounded-full blur-3xl"></div>
-      </div>
-
+    <div className="min-h-screen flex" style={{ backgroundColor: 'var(--color-body-bg, rgb(250 250 250))' }}>
       {/* Desktop Sidebar */}
-      <div className="hidden md:block relative z-10">
+      <div className="hidden md:block">
         <Sidebar />
       </div>
 
@@ -150,33 +144,83 @@ export function DashboardChrome({ children, user }: { children: React.ReactNode;
       </div>
 
       {/* Main content */}
-      <main className="flex-1 min-w-0 md:ml-0 relative z-10">
+      <main className="flex-1 bg-gray-50 dark:bg-gray-950">
         {/* Spacer for mobile topbar */}
         <div className="md:hidden h-14" />
         
-        {/* Desktop top bar with profile avatar */}
-        <div className="hidden md:flex items-center justify-end h-16 border-b border-gray-200/60 dark:border-gray-800/60 bg-white/60 dark:bg-gray-900/60 backdrop-blur-xl px-8 shadow-sm relative z-50">
-          <ProfileDropdown user={user} size={36} />
-        </div>
-        
-        {/* Content area with enhanced styling */}
-        <div className="relative">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="bg-white/70 dark:bg-gray-900/70 backdrop-blur-sm rounded-2xl shadow-xl border border-gray-200/50 dark:border-gray-800/50 min-h-[calc(100vh-12rem)] p-6 sm:p-8">
-              {children}
-            </div>
-          </div>
-          
-          {/* Footer */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
-            <div className="bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm rounded-xl border border-gray-200/30 dark:border-gray-800/30 p-4">
-              <div className="text-center">
-                <p className="text-xs text-gray-500 dark:text-gray-400">
-                  © 2025 TechValor Ent. • Secure inventory management system
-                </p>
+        {/* Desktop header */}
+        <div className="hidden md:block bg-white dark:bg-gray-900/95 border-b border-gray-200 dark:border-gray-800 px-6 py-4">
+          <div className="flex items-center justify-between">
+            {/* Search Bar */}
+            <div className="flex-1 max-w-md">
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <svg className="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Search something..."
+                  className="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md leading-5 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-sm"
+                />
+                <div className="absolute inset-y-0 right-0 flex items-center pr-3">
+                  <kbd className="inline-flex items-center border border-gray-200 dark:border-gray-600 rounded px-1.5 py-0.5 text-xs font-mono font-medium text-gray-500 dark:text-gray-400">
+                    ⌘K
+                  </kbd>
+                </div>
               </div>
             </div>
+            
+            {/* Right side with profile */}
+            <div className="flex items-center gap-4 ml-6">
+              {/* Language/Country Flag */}
+              <button className="flex items-center gap-2 px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800">
+                <span className="text-lg">🇺🇸</span>
+              </button>
+              
+              {/* Theme Toggle */}
+              <button 
+                className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400"
+                onClick={() => {
+                  const root = document.documentElement;
+                  const isDark = root.classList.contains('dark');
+                  if (isDark) {
+                    root.classList.remove('dark');
+                  } else {
+                    root.classList.add('dark');
+                  }
+                }}
+              >
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                </svg>
+              </button>
+              
+              {/* Notifications */}
+              <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 relative">
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-5 5v-5zM4 19h6m2-2v2a2 2 0 002 2h2a2 2 0 002-2v-2M9 7a3 3 0 106 0v4a3 3 0 01-3 3 3 3 0 01-3-3V7z" />
+                </svg>
+                <span className="absolute top-1 right-1 h-2 w-2 bg-red-500 rounded-full"></span>
+              </button>
+              
+              {/* Settings */}
+              <button className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400">
+                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+              
+              <ProfileDropdown user={user} size={36} />
+            </div>
           </div>
+        </div>
+        
+        {/* Content area */}
+        <div className="p-6">
+          {children}
         </div>
       </main>
     </div>

@@ -47,6 +47,12 @@ interface CashFlowData {
   };
 }
 
+interface BaseCurrency {
+  code: string;
+  symbol: string;
+  name: string;
+}
+
 export default function CashFlowPage() {
   const [data, setData] = useState<CashFlowData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -56,10 +62,35 @@ export default function CashFlowPage() {
   const [endDate, setEndDate] = useState(
     new Date().toISOString().split("T")[0]
   );
+  const [baseCurrency, setBaseCurrency] = useState<BaseCurrency>({
+    code: 'USD',
+    symbol: '$',
+    name: 'US Dollar'
+  });
 
   useEffect(() => {
     fetchCashFlow();
+    fetchBaseCurrency();
   }, [startDate, endDate]);
+
+  const fetchBaseCurrency = async () => {
+    try {
+      const response = await fetch('/api/currencies?isBaseCurrency=true');
+      if (response.ok) {
+        const data = await response.json();
+        if (data.currencies && data.currencies.length > 0) {
+          const base = data.currencies[0];
+          setBaseCurrency({
+            code: base.code,
+            symbol: base.symbol,
+            name: base.name
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching base currency:', error);
+    }
+  };
 
   const fetchCashFlow = async () => {
     try {
@@ -147,7 +178,7 @@ export default function CashFlowPage() {
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <div className="text-sm text-gray-600">Operating Cash</div>
           <div className={`text-2xl font-bold mt-1 ${netOperatingCash >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            ${netOperatingCash.toLocaleString("en-US", {
+            {baseCurrency.symbol}{netOperatingCash.toLocaleString("en-US", {
               minimumFractionDigits: 0,
             })}
           </div>
@@ -155,7 +186,7 @@ export default function CashFlowPage() {
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <div className="text-sm text-gray-600">Investing Cash</div>
           <div className={`text-2xl font-bold mt-1 ${netInvestingCash >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            ${netInvestingCash.toLocaleString("en-US", {
+            {baseCurrency.symbol}{netInvestingCash.toLocaleString("en-US", {
               minimumFractionDigits: 0,
             })}
           </div>
@@ -163,7 +194,7 @@ export default function CashFlowPage() {
         <div className="bg-white p-4 rounded-lg border shadow-sm">
           <div className="text-sm text-gray-600">Financing Cash</div>
           <div className={`text-2xl font-bold mt-1 ${netFinancingCash >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            ${netFinancingCash.toLocaleString("en-US", {
+            {baseCurrency.symbol}{netFinancingCash.toLocaleString("en-US", {
               minimumFractionDigits: 0,
             })}
           </div>
@@ -171,7 +202,7 @@ export default function CashFlowPage() {
         <div className={`bg-white p-4 rounded-lg border shadow-sm ${netCashChange >= 0 ? 'border-l-4 border-l-green-500' : 'border-l-4 border-l-red-500'}`}>
           <div className="text-sm text-gray-600">Net Cash Change</div>
           <div className={`text-2xl font-bold mt-1 ${netCashChange >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-            ${netCashChange.toLocaleString("en-US", {
+            {baseCurrency.symbol}{netCashChange.toLocaleString("en-US", {
               minimumFractionDigits: 0,
             })}
           </div>
@@ -205,7 +236,7 @@ export default function CashFlowPage() {
           <div className="flex justify-between py-3 bg-gray-50 px-4 -mx-6 font-semibold">
             <span>Cash Balance at Beginning of Period</span>
             <span className="font-mono">
-              ${openingBalance.toLocaleString("en-US", {
+              {baseCurrency.symbol}{openingBalance.toLocaleString("en-US", {
                 minimumFractionDigits: 2,
               })}
             </span>
@@ -221,7 +252,7 @@ export default function CashFlowPage() {
             <div className="flex justify-between py-1 text-sm ml-4">
               <span>Net Income</span>
               <span className="font-mono">
-                ${(data?.operatingActivities.netIncome || 0).toLocaleString("en-US", {
+                {baseCurrency.symbol}{(data?.operatingActivities.netIncome || 0).toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </span>
@@ -237,7 +268,7 @@ export default function CashFlowPage() {
                 >
                   <span>{item.accountName}</span>
                   <span className={`font-mono ${item.change >= 0 ? '' : 'text-red-600'}`}>
-                    ${item.change.toLocaleString("en-US", {
+                    {baseCurrency.symbol}{item.change.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </span>
@@ -255,7 +286,7 @@ export default function CashFlowPage() {
                 >
                   <span>{item.accountName}</span>
                   <span className={`font-mono ${item.change >= 0 ? '' : 'text-red-600'}`}>
-                    ${item.change.toLocaleString("en-US", {
+                    {baseCurrency.symbol}{item.change.toLocaleString("en-US", {
                       minimumFractionDigits: 2,
                     })}
                   </span>
@@ -266,7 +297,7 @@ export default function CashFlowPage() {
             <div className={`flex justify-between py-3 border-t-2 font-bold mt-2 ${netOperatingCash >= 0 ? 'bg-green-50' : 'bg-red-50'} px-4 -mx-6`}>
               <span>Net Cash from Operating Activities</span>
               <span className={`font-mono ${netOperatingCash >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                ${netOperatingCash.toLocaleString("en-US", {
+                {baseCurrency.symbol}{netOperatingCash.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </span>
@@ -285,7 +316,7 @@ export default function CashFlowPage() {
               >
                 <span>{item.accountName}</span>
                 <span className={`font-mono ${item.change >= 0 ? '' : 'text-red-600'}`}>
-                  ${item.change.toLocaleString("en-US", {
+                  {baseCurrency.symbol}{item.change.toLocaleString("en-US", {
                     minimumFractionDigits: 2,
                   })}
                 </span>
@@ -294,7 +325,7 @@ export default function CashFlowPage() {
             <div className={`flex justify-between py-3 border-t-2 font-bold mt-2 ${netInvestingCash >= 0 ? 'bg-green-50' : 'bg-red-50'} px-4 -mx-6`}>
               <span>Net Cash from Investing Activities</span>
               <span className={`font-mono ${netInvestingCash >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                ${netInvestingCash.toLocaleString("en-US", {
+                {baseCurrency.symbol}{netInvestingCash.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </span>
@@ -318,7 +349,7 @@ export default function CashFlowPage() {
                   >
                     <span>{item.accountName}</span>
                     <span className={`font-mono ${item.change >= 0 ? '' : 'text-red-600'}`}>
-                      ${item.change.toLocaleString("en-US", {
+                      {baseCurrency.symbol}{item.change.toLocaleString("en-US", {
                         minimumFractionDigits: 2,
                       })}
                     </span>
@@ -338,7 +369,7 @@ export default function CashFlowPage() {
                   >
                     <span>{item.accountName}</span>
                     <span className={`font-mono ${item.change >= 0 ? '' : 'text-red-600'}`}>
-                      ${item.change.toLocaleString("en-US", {
+                      {baseCurrency.symbol}{item.change.toLocaleString("en-US", {
                         minimumFractionDigits: 2,
                       })}
                     </span>
@@ -350,7 +381,7 @@ export default function CashFlowPage() {
             <div className={`flex justify-between py-3 border-t-2 font-bold mt-2 ${netFinancingCash >= 0 ? 'bg-green-50' : 'bg-red-50'} px-4 -mx-6`}>
               <span>Net Cash from Financing Activities</span>
               <span className={`font-mono ${netFinancingCash >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                ${netFinancingCash.toLocaleString("en-US", {
+                {baseCurrency.symbol}{netFinancingCash.toLocaleString("en-US", {
                   minimumFractionDigits: 2,
                 })}
               </span>
@@ -361,7 +392,7 @@ export default function CashFlowPage() {
           <div className={`flex justify-between py-4 border-t-4 border-gray-900 font-bold text-lg px-4 -mx-6 ${netCashChange >= 0 ? 'bg-green-100' : 'bg-red-100'}`}>
             <span>NET INCREASE (DECREASE) IN CASH</span>
             <span className={`font-mono ${netCashChange >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-              ${netCashChange.toLocaleString("en-US", {
+              {baseCurrency.symbol}{netCashChange.toLocaleString("en-US", {
                 minimumFractionDigits: 2,
               })}
             </span>
@@ -371,7 +402,7 @@ export default function CashFlowPage() {
           <div className="flex justify-between py-4 bg-blue-50 px-4 -mx-6 font-bold text-lg border-t-2">
             <span>Cash Balance at End of Period</span>
             <span className="font-mono text-blue-700">
-              ${closingBalance.toLocaleString("en-US", {
+              {baseCurrency.symbol}{closingBalance.toLocaleString("en-US", {
                 minimumFractionDigits: 2,
               })}
             </span>
