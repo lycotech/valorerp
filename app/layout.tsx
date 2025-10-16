@@ -5,11 +5,12 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "InvAlert – Inventory Alert",
-  description: "InvAlert – Inventory Alert Platform",
+  title: "Valor ERP – Enterprise Resource Planning",
+  description: "Valor ERP – Comprehensive ERP solution for inventory, sales, procurement, accounting, and more",
   icons: {
-    icon: "/icon.svg",
-    shortcut: "/icon.svg",
+    icon: "/favicon.svg",
+    shortcut: "/favicon.svg",
+    apple: "/apple-touch-icon.svg",
   },
 };
 
