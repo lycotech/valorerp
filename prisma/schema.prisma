@@ -69,6 +69,8 @@ enum MenuAccess {
   sales_orders
   sales_invoices
   customer_payments
+  sales_returns
+  credit_notes
   purchase_requisitions
   purchase_orders
   goods_receipt_notes
@@ -206,6 +208,14 @@ model User {
   // Multi-currency relations
   createdCurrencies       Currency[]            @relation("CurrencyCreatedBy")
   createdExchangeRates    ExchangeRate[]        @relation("ExchangeRateCreatedBy")
+  
+  // Sales Returns & Credit Notes relations
+  approvedReturns         SalesReturn[]         @relation("ReturnApprovedBy")
+  processedReturns        SalesReturn[]         @relation("ReturnProcessedBy")
+  createdReturns          SalesReturn[]         @relation("ReturnCreatedBy")
+  voidedCreditNotes       CreditNote[]          @relation("CreditNoteVoidedBy")
+  createdCreditNotes      CreditNote[]          @relation("CreditNoteCreatedBy")
+  createdAllocations      CreditNoteAllocation[] @relation("AllocationCreatedBy")
 }
 
 // User privilege system tables
@@ -282,6 +292,8 @@ model Inventory {
   quotationLines   SalesQuotationLine[] @relation("QuotationLines")
   orderLines       SalesOrderLine[]     @relation("OrderLines") 
   invoiceLines     SalesInvoiceLine[]   @relation("InvoiceLines")
+  returnLines      SalesReturnLine[]    @relation("ReturnLines")
+  creditNoteLines  CreditNoteLine[]     @relation("CreditNoteLines")
   
   // Procurement relations
   requisitionLines PurchaseRequisitionLine[] @relation("RequisitionLines")
@@ -313,6 +325,9 @@ model Warehouse {
   batches         Batch[]
   batchTransfersFrom BatchTransaction[] @relation("BatchTransferFromWarehouse")
   batchTransfersTo   BatchTransaction[] @relation("BatchTransferToWarehouse")
+  
+  // Returns relations
+  restockedItems  SalesReturnLine[] @relation("RestockedItems")
 }
 
 model StockTransaction {
@@ -563,6 +578,8 @@ model Customer {
   orders          SalesOrder[]
   invoices        SalesInvoice[]
   payments        CustomerPayment[]
+  returns         SalesReturn[]     @relation("CustomerReturns")
+  creditNotes     CreditNote[]      @relation("CustomerCreditNotes")
   
   // Financial relations
   journalEntryLines JournalEntryLine[]
@@ -624,6 +641,25 @@ enum DocumentStatus {
   pending
   overdue
   posted
+}
+
+enum ReturnReason {
+  defective
+  wrong_item
+  damaged
+  not_as_described
+  customer_request
+  expired
+  quality_issue
+  other
+}
+
+enum RefundType {
+  full_refund
+  partial_refund
+  credit_note
+  replacement
+  no_refund
 }
 
 enum PaymentStatus {
@@ -780,6 +816,9 @@ model SalesInvoice {
   creator           User              @relation("InvoiceCreatedBy", fields: [createdBy], references: [id])
   lineItems         SalesInvoiceLine[]
   payments          CustomerPayment[]
+  returns           SalesReturn[]     @relation("ReturnFromInvoice")
+  creditNotes       CreditNote[]      @relation("CreditNoteFromInvoice")
+  creditAllocations CreditNoteAllocation[] @relation("CreditNoteAllocations")
   
   @@index([invoiceNumber])
   @@index([customerId])
@@ -804,6 +843,7 @@ model SalesInvoiceLine {
   invoice           SalesInvoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   orderLine         SalesOrderLine?   @relation(fields: [orderLineId], references: [id])
   inventory         Inventory         @relation("InvoiceLines", fields: [inventoryId], references: [id])
+  returns           SalesReturnLine[] @relation("ReturnFromInvoiceLine")
   
   @@index([invoiceId])
   @@index([orderLineId])
@@ -1391,6 +1431,8 @@ model Currency {
   customerPayments      CustomerPayment[]
   supplierPayments      SupplierPayment[]
   journalEntries        JournalEntry[]
+  salesReturns          SalesReturn[]     @relation("ReturnCurrency")
+  creditNotes           CreditNote[]      @relation("CreditNoteCurrency")
   
   @@index([code])
   @@index([isBaseCurrency])
@@ -1419,4 +1461,171 @@ model ExchangeRate {
   @@index([fromCurrencyId, toCurrencyId])
   @@index([effectiveDate])
   @@map("exchange_rates")
+}
+
+// ==================== SALES RETURNS & CREDIT NOTES ====================
+
+// Sales Return (RMA - Return Merchandise Authorization)
+model SalesReturn {
+  id                Int               @id @default(autoincrement())
+  returnNumber      String            @unique @db.VarChar(50)
+  invoiceId         Int
+  customerId        Int
+  returnDate        DateTime          @default(now())
+  status            DocumentStatus    @default(draft)
+  reason            ReturnReason
+  refundType        RefundType
+  currencyId        Int?              // Return currency (usually same as invoice)
+  exchangeRate      Decimal?          @db.Decimal(18, 6)
+  subtotal          Decimal           @default(0) @db.Decimal(15, 2)
+  taxAmount         Decimal           @default(0) @db.Decimal(15, 2)
+  totalAmount       Decimal           @default(0) @db.Decimal(15, 2)
+  refundedAmount    Decimal           @default(0) @db.Decimal(15, 2)
+  baseCurrencyTotal Decimal?          @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  inspectionNotes   String?           @db.Text
+  approvedBy        Int?
+  approvedAt        DateTime?
+  processedBy       Int?
+  processedAt       DateTime?
+  creditNoteGenerated Boolean         @default(false)
+  inventoryRestocked  Boolean         @default(false)
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  invoice           SalesInvoice      @relation("ReturnFromInvoice", fields: [invoiceId], references: [id])
+  customer          Customer          @relation("CustomerReturns", fields: [customerId], references: [id])
+  currency          Currency?         @relation("ReturnCurrency", fields: [currencyId], references: [id])
+  approver          User?             @relation("ReturnApprovedBy", fields: [approvedBy], references: [id])
+  processor         User?             @relation("ReturnProcessedBy", fields: [processedBy], references: [id])
+  creator           User              @relation("ReturnCreatedBy", fields: [createdBy], references: [id])
+  lineItems         SalesReturnLine[]
+  creditNotes       CreditNote[]
+  
+  @@index([returnNumber])
+  @@index([invoiceId])
+  @@index([customerId])
+  @@index([returnDate])
+  @@index([status])
+  @@map("sales_returns")
+}
+
+model SalesReturnLine {
+  id                Int               @id @default(autoincrement())
+  returnId          Int
+  invoiceLineId     Int?              // Reference to original invoice line
+  inventoryId       Int
+  quantityReturned  Decimal           @db.Decimal(15, 4)
+  quantityAccepted  Decimal           @default(0) @db.Decimal(15, 4) // After inspection
+  quantityRejected  Decimal           @default(0) @db.Decimal(15, 4) // Damaged/unusable
+  unitPrice         Decimal           @db.Decimal(15, 2)
+  lineTotal         Decimal           @db.Decimal(15, 2)
+  condition         String?           @db.VarChar(50) // good, damaged, defective, etc.
+  notes             String?           @db.Text
+  restockedToWarehouse Int?           // Warehouse ID where item was restocked
+  
+  // Relations
+  return            SalesReturn       @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  invoiceLine       SalesInvoiceLine? @relation("ReturnFromInvoiceLine", fields: [invoiceLineId], references: [id])
+  inventory         Inventory         @relation("ReturnLines", fields: [inventoryId], references: [id])
+  warehouse         Warehouse?        @relation("RestockedItems", fields: [restockedToWarehouse], references: [id])
+  creditNoteLines   CreditNoteLine[]  @relation("CreditNoteFromReturnLine")
+  
+  @@index([returnId])
+  @@index([invoiceLineId])
+  @@index([inventoryId])
+  @@map("sales_return_lines")
+}
+
+// Credit Note (issued for returns or adjustments)
+model CreditNote {
+  id                Int               @id @default(autoincrement())
+  creditNoteNumber  String            @unique @db.VarChar(50)
+  customerId        Int
+  invoiceId         Int?              // Original invoice (if applicable)
+  returnId          Int?              // Related sales return (if applicable)
+  issueDate         DateTime          @default(now())
+  status            DocumentStatus    @default(draft)
+  currencyId        Int?
+  exchangeRate      Decimal?          @db.Decimal(18, 6)
+  subtotal          Decimal           @default(0) @db.Decimal(15, 2)
+  taxAmount         Decimal           @default(0) @db.Decimal(15, 2)
+  totalAmount       Decimal           @default(0) @db.Decimal(15, 2)
+  appliedAmount     Decimal           @default(0) @db.Decimal(15, 2) // Amount applied to customer account
+  balanceAmount     Decimal           @default(0) @db.Decimal(15, 2) // Remaining credit
+  baseCurrencyTotal Decimal?          @db.Decimal(15, 2)
+  reason            String            @db.VarChar(255)
+  notes             String?           @db.Text
+  terms             String?           @db.Text
+  voidReason        String?           @db.Text
+  voidedBy          Int?
+  voidedAt          DateTime?
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  
+  // Relations
+  customer          Customer          @relation("CustomerCreditNotes", fields: [customerId], references: [id])
+  invoice           SalesInvoice?     @relation("CreditNoteFromInvoice", fields: [invoiceId], references: [id])
+  return            SalesReturn?      @relation(fields: [returnId], references: [id])
+  currency          Currency?         @relation("CreditNoteCurrency", fields: [currencyId], references: [id])
+  voider            User?             @relation("CreditNoteVoidedBy", fields: [voidedBy], references: [id])
+  creator           User              @relation("CreditNoteCreatedBy", fields: [createdBy], references: [id])
+  lineItems         CreditNoteLine[]
+  allocations       CreditNoteAllocation[]
+  
+  @@index([creditNoteNumber])
+  @@index([customerId])
+  @@index([invoiceId])
+  @@index([returnId])
+  @@index([issueDate])
+  @@map("credit_notes")
+}
+
+model CreditNoteLine {
+  id                Int               @id @default(autoincrement())
+  creditNoteId      Int
+  returnLineId      Int?              // Reference to return line (if from return)
+  inventoryId       Int?              // Can be null for service adjustments
+  description       String            @db.Text
+  quantity          Decimal           @db.Decimal(15, 4)
+  unitPrice         Decimal           @db.Decimal(15, 2)
+  lineTotal         Decimal           @db.Decimal(15, 2)
+  notes             String?           @db.Text
+  
+  // Relations
+  creditNote        CreditNote        @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
+  returnLine        SalesReturnLine?  @relation("CreditNoteFromReturnLine", fields: [returnLineId], references: [id])
+  inventory         Inventory?        @relation("CreditNoteLines", fields: [inventoryId], references: [id])
+  
+  @@index([creditNoteId])
+  @@index([returnLineId])
+  @@index([inventoryId])
+  @@map("credit_note_lines")
+}
+
+// Credit Note Allocation (applying credit notes to invoices or refunds)
+model CreditNoteAllocation {
+  id                Int               @id @default(autoincrement())
+  creditNoteId      Int
+  invoiceId         Int?              // Invoice where credit is applied
+  allocationType    String            @db.VarChar(50) // invoice_credit, cash_refund, account_credit
+  amount            Decimal           @db.Decimal(15, 2)
+  allocationDate    DateTime          @default(now())
+  reference         String?           @db.VarChar(255)
+  notes             String?           @db.Text
+  createdBy         Int
+  createdAt         DateTime          @default(now())
+  
+  // Relations
+  creditNote        CreditNote        @relation(fields: [creditNoteId], references: [id], onDelete: Cascade)
+  invoice           SalesInvoice?     @relation("CreditNoteAllocations", fields: [invoiceId], references: [id])
+  creator           User              @relation("AllocationCreatedBy", fields: [createdBy], references: [id])
+  
+  @@index([creditNoteId])
+  @@index([invoiceId])
+  @@index([allocationDate])
+  @@map("credit_note_allocations")
 }

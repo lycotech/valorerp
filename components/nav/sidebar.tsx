@@ -201,6 +201,14 @@ function filterNavItems(
       salesChildren.push({ label: "Payments", href: "/dashboard/payments" });
     }
     
+    if (checkMenuAccess(userRole, userPrivileges, "sales_returns")) {
+      salesChildren.push({ label: "Sales Returns", href: "/dashboard/sales-returns" });
+    }
+    
+    if (checkMenuAccess(userRole, userPrivileges, "credit_notes")) {
+      salesChildren.push({ label: "Credit Notes", href: "/dashboard/credit-notes" });
+    }
+    
     if (salesChildren.length > 0) {
       filteredItems.push({
         label: "Sales",
