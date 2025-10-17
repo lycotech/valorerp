@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // POST /api/credit-notes/[id]/allocate - Allocate credit note to invoice or refund
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -16,7 +16,8 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const id = parseInt(params.id);
+    const { id: idStr } = await params;
+    const id = parseInt(idStr);
     const body = await request.json();
     const {
       invoiceId,
@@ -211,7 +212,7 @@ export async function POST(
 // GET /api/credit-notes/[id]/allocate - Get all allocations for a credit note
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -219,7 +220,8 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const id = parseInt(params.id);
+    const { id: idStr } = await params;
+    const id = parseInt(idStr);
 
     const allocations = await prisma.creditNoteAllocation.findMany({
       where: { creditNoteId: id },

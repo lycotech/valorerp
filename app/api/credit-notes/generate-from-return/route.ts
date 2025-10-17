@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { decimalToNumber } from "@/lib/decimal-utils";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -78,7 +79,7 @@ export async function POST(request: NextRequest) {
       inventoryId: returnLine.inventoryId,
       returnLineId: returnLine.id,
       description: `Return: ${returnLine.inventory.itemName} (${salesReturn.returnNumber})`,
-      quantity: returnLine.quantityAccepted > 0 
+      quantity: decimalToNumber(returnLine.quantityAccepted) > 0 
         ? returnLine.quantityAccepted 
         : returnLine.quantityReturned,
       unitPrice: returnLine.unitPrice,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { createCreditNoteJournalEntry } from "@/lib/services/journal-entry-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

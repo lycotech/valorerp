@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { createCreditNoteJournalEntry, reverseCreditNoteJournalEntry } from "@/lib/services/journal-entry-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 // GET /api/credit-notes/[id] - Get single credit note
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -16,7 +17,8 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const id = parseInt(params.id);
+    const { id: idStr } = await params;
+    const id = parseInt(idStr);
     
     const creditNote = await prisma.creditNote.findUnique({
       where: { id },
@@ -145,7 +147,7 @@ export async function GET(
 // PUT /api/credit-notes/[id] - Update credit note
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -153,7 +155,8 @@ export async function PUT(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const id = parseInt(params.id);
+    const { id: idStr } = await params;
+    const id = parseInt(idStr);
     const body = await request.json();
     const {
       status,
@@ -260,6 +263,21 @@ export async function PUT(
       },
     });
 
+    // If status changed to "confirmed", create journal entry
+    if (status === "confirmed" && existingCreditNote.status !== "confirmed") {
+      try {
+        const journalEntry = await createCreditNoteJournalEntry(id);
+        console.log('Journal entry created for credit note:', journalEntry?.entryNumber);
+      } catch (jeError) {
+        console.error('Error creating journal entry:', jeError);
+        // Note: Credit note was already updated, but JE failed
+        return NextResponse.json({
+          ...updatedCreditNote,
+          journalWarning: 'Credit note confirmed but journal entry creation failed. Please create manually.',
+        });
+      }
+    }
+
     return NextResponse.json(updatedCreditNote);
   } catch (error) {
     console.error("Error updating credit note:", error);
@@ -273,7 +291,7 @@ export async function PUT(
 // DELETE /api/credit-notes/[id] - Void credit note (soft delete)
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -281,7 +299,8 @@ export async function DELETE(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const id = parseInt(params.id);
+    const { id: idStr } = await params;
+    const id = parseInt(idStr);
     const body = await request.json();
     const { voidReason } = body;
 
@@ -337,6 +356,21 @@ export async function DELETE(
         },
       },
     });
+
+    // If credit note was confirmed, reverse the journal entry
+    if (existingCreditNote.status === "confirmed") {
+      try {
+        const reversalEntry = await reverseCreditNoteJournalEntry(id);
+        console.log('Journal entry reversed for voided credit note:', reversalEntry?.entryNumber);
+      } catch (jeError) {
+        console.error('Error reversing journal entry:', jeError);
+        return NextResponse.json({
+          message: "Credit note voided but journal entry reversal failed",
+          creditNote: voidedCreditNote,
+          journalWarning: 'Please reverse the journal entry manually.',
+        });
+      }
+    }
 
     return NextResponse.json({ 
       message: "Credit note voided successfully",

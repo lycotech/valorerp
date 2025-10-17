@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { processReturnInventory } from "@/lib/services/inventory-service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 // POST /api/sales-returns/[id]/approve - Approve sales return
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const session = await getSession();
@@ -16,7 +17,8 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const id = parseInt(params.id);
+    const { id: idStr } = await params;
+    const id = parseInt(idStr);
     const body = await request.json();
     const { action, notes } = body; // action: "approve" or "reject"
 
@@ -72,10 +74,27 @@ export async function POST(
         lineItems: {
           include: {
             inventory: true,
+            warehouse: true,
           },
         },
       },
     });
+
+    // If approved, process inventory replenishment
+    if (action === "approve") {
+      try {
+        const inventoryResult = await processReturnInventory(id);
+        console.log('Inventory processed:', inventoryResult);
+      } catch (inventoryError) {
+        console.error('Error processing return inventory:', inventoryError);
+        // Note: Return was already approved, but inventory update failed
+        // You may want to handle this differently (e.g., rollback the approval)
+        return NextResponse.json({
+          ...updatedReturn,
+          inventoryWarning: 'Return approved but inventory update failed. Please check manually.',
+        });
+      }
+    }
 
     return NextResponse.json(updatedReturn);
   } catch (error) {
