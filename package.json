@@ -23,7 +23,7 @@
     "exceljs": "^4.4.0",
     "lucide-react": "^0.539.0",
     "mysql2": "^3.14.3",
-    "next": "^15.5.4",
+    "next": "15.5.9",
     "next-auth": "^1.12.1",
     "nodemailer": "^7.0.9",
     "pdf-lib": "^1.17.1",
